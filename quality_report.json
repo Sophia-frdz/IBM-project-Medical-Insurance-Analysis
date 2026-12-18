@@ -1,0 +1,136 @@
+{
+  "original_rows": 1338,
+  "original_cols": 7,
+  "missing": {
+    "age": 0,
+    "sex": 0,
+    "bmi": 0,
+    "children": 0,
+    "smoker": 0,
+    "region": 0,
+    "charges": 0
+  },
+  "total_missing": 0,
+  "duplicate_count": 1,
+  "duplicate_rows": [
+    {
+      "age": 19,
+      "sex": "male",
+      "bmi": 30.59,
+      "children": 0,
+      "smoker": "no",
+      "region": "northwest",
+      "charges": 1639.5631
+    }
+  ],
+  "dtypes": {
+    "age": "int64",
+    "sex": "str",
+    "bmi": "float64",
+    "children": "int64",
+    "smoker": "str",
+    "region": "str",
+    "charges": "float64"
+  },
+  "outliers": {
+    "age": {
+      "count": 0,
+      "lower_bound": -9.0,
+      "upper_bound": 87.0,
+      "min": 18.0,
+      "max": 64.0,
+      "examples": []
+    },
+    "bmi": {
+      "count": 9,
+      "lower_bound": 13.7,
+      "upper_bound": 47.29,
+      "min": 15.96,
+      "max": 53.13,
+      "examples": [
+        49.06,
+        48.07,
+        47.52,
+        47.41,
+        50.38
+      ]
+    },
+    "children": {
+      "count": 0,
+      "lower_bound": -3.0,
+      "upper_bound": 5.0,
+      "min": 0.0,
+      "max": 5.0,
+      "examples": []
+    },
+    "charges": {
+      "count": 139,
+      "lower_bound": -13109.15,
+      "upper_bound": 34489.35,
+      "min": 1121.87,
+      "max": 63770.43,
+      "examples": [
+        39611.76,
+        36837.47,
+        37701.88,
+        38711.0,
+        35585.58
+      ]
+    }
+  },
+  "categoricals": {
+    "sex": {
+      "unique_values": [
+        "female",
+        "male"
+      ],
+      "value_counts": {
+        "male": 676,
+        "female": 662
+      },
+      "whitespace_issues": 0,
+      "unexpected_values": []
+    },
+    "smoker": {
+      "unique_values": [
+        "yes",
+        "no"
+      ],
+      "value_counts": {
+        "no": 1064,
+        "yes": 274
+      },
+      "whitespace_issues": 0,
+      "unexpected_values": []
+    },
+    "region": {
+      "unique_values": [
+        "southwest",
+        "southeast",
+        "northwest",
+        "northeast"
+      ],
+      "value_counts": {
+        "southeast": 364,
+        "southwest": 325,
+        "northwest": 325,
+        "northeast": 324
+      },
+      "whitespace_issues": 0,
+      "unexpected_values": []
+    }
+  },
+  "sanity": {
+    "age_out_of_range": 0,
+    "bmi_out_of_range": 0,
+    "children_negative": 0,
+    "charges_negative": 0,
+    "charges_zero": 0
+  },
+  "issues_found": [
+    "1 duplicate rows found",
+    "9 IQR outliers in 'bmi'",
+    "139 IQR outliers in 'charges'"
+  ],
+  "is_clean_after_dedup": false
+}

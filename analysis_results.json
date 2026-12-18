@@ -1,0 +1,140 @@
+{
+  "original_rows": 1338,
+  "original_cols": 7,
+  "clean_rows": 1337,
+  "duplicates_removed": 1,
+  "missing_before": {
+    "age": 0,
+    "sex": 0,
+    "bmi": 0,
+    "children": 0,
+    "smoker": 0,
+    "region": 0,
+    "charges": 0
+  },
+  "columns": [
+    "age",
+    "sex",
+    "bmi",
+    "children",
+    "smoker",
+    "region",
+    "charges",
+    "smoker_num",
+    "sex_num"
+  ],
+  "desc": {
+    "age": {
+      "count": 1337.0,
+      "mean": 39.22,
+      "std": 14.04,
+      "min": 18.0,
+      "25%": 27.0,
+      "50%": 39.0,
+      "75%": 51.0,
+      "max": 64.0
+    },
+    "bmi": {
+      "count": 1337.0,
+      "mean": 30.66,
+      "std": 6.1,
+      "min": 15.96,
+      "25%": 26.29,
+      "50%": 30.4,
+      "75%": 34.7,
+      "max": 53.13
+    },
+    "children": {
+      "count": 1337.0,
+      "mean": 1.1,
+      "std": 1.21,
+      "min": 0.0,
+      "25%": 0.0,
+      "50%": 1.0,
+      "75%": 2.0,
+      "max": 5.0
+    },
+    "charges": {
+      "count": 1337.0,
+      "mean": 13279.12,
+      "std": 12110.36,
+      "min": 1121.87,
+      "25%": 4746.34,
+      "50%": 9386.16,
+      "75%": 16657.72,
+      "max": 63770.43
+    }
+  },
+  "stats_extra": {
+    "avg_charges_smoker": 32050.23,
+    "avg_charges_nonsmoker": 8440.66,
+    "avg_charges_male": 13975.0,
+    "avg_charges_female": 12569.58,
+    "pct_smoker": 20.5,
+    "pct_male": 50.5
+  },
+  "region_avg": {
+    "southeast": 14735.41,
+    "northeast": 13406.38,
+    "northwest": 12450.84,
+    "southwest": 12346.94
+  },
+  "child_avg": {
+    "0": 12384.7,
+    "1": 12731.17,
+    "2": 15073.56,
+    "3": 15355.32,
+    "4": 13850.66,
+    "5": 8786.04
+  },
+  "corr": {
+    "age": {
+      "age": 1.0,
+      "bmi": 0.109,
+      "children": 0.042,
+      "charges": 0.298,
+      "smoker_num": -0.026,
+      "sex_num": -0.02
+    },
+    "bmi": {
+      "age": 0.109,
+      "bmi": 1.0,
+      "children": 0.013,
+      "charges": 0.198,
+      "smoker_num": 0.004,
+      "sex_num": 0.046
+    },
+    "children": {
+      "age": 0.042,
+      "bmi": 0.013,
+      "children": 1.0,
+      "charges": 0.067,
+      "smoker_num": 0.007,
+      "sex_num": 0.018
+    },
+    "charges": {
+      "age": 0.298,
+      "bmi": 0.198,
+      "children": 0.067,
+      "charges": 1.0,
+      "smoker_num": 0.787,
+      "sex_num": 0.058
+    },
+    "smoker_num": {
+      "age": -0.026,
+      "bmi": 0.004,
+      "children": 0.007,
+      "charges": 0.787,
+      "smoker_num": 1.0,
+      "sex_num": 0.077
+    },
+    "sex_num": {
+      "age": -0.02,
+      "bmi": 0.046,
+      "children": 0.018,
+      "charges": 0.058,
+      "smoker_num": 0.077,
+      "sex_num": 1.0
+    }
+  }
+}

@@ -1,0 +1,2272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Insurance Charges — Data Story</title>
+<style>
+/* ═══════════════════════════════════════════════
+   RESET & BASE
+═══════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+  font-size: 14px; line-height: 1.6;
+  background: #0d1117; color: #e6edf3;
+  display: flex; flex-direction: column;
+}
+
+/* ═══════════════════════════════════════════════
+   TOP BAR
+═══════════════════════════════════════════════ */
+.topbar {
+  flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  background: #161b22; border-bottom: 1px solid #30363d;
+  padding: 0 20px; height: 48px;
+}
+.topbar-brand { display: flex; align-items: center; gap: 10px; }
+.topbar-brand .dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: #3b82d4;
+  box-shadow: 0 0 8px #3b82d4;
+}
+.topbar-brand span { font-size: 15px; font-weight: 700; color: #e6edf3; letter-spacing: .02em; }
+.topbar-brand small { font-size: 11px; color: #57606a; margin-left: 6px; }
+.topbar-meta { display: flex; gap: 20px; align-items: center; }
+.topbar-meta .pill {
+  font-size: 11px; padding: 3px 10px; border-radius: 999px;
+  border: 1px solid #30363d; color: #57606a;
+}
+.topbar-meta .pill.active { border-color: #3b82d4; color: #3b82d4; }
+
+/* ═══════════════════════════════════════════════
+   THREE-PANEL SHELL
+═══════════════════════════════════════════════ */
+.shell {
+  flex: 1; display: flex; overflow: hidden;
+}
+
+/* ── LEFT NAV  20% ── */
+.nav-panel {
+  width: 20%; min-width: 180px; max-width: 260px;
+  background: #161b22; border-right: 1px solid #30363d;
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.nav-logo {
+  padding: 20px 16px 12px;
+  border-bottom: 1px solid #30363d;
+}
+.nav-logo .title { font-size: 12px; font-weight: 700; color: #e6edf3; text-transform: uppercase; letter-spacing: .08em; }
+.nav-logo .sub   { font-size: 11px; color: #57606a; margin-top: 2px; }
+
+.nav-section-label {
+  font-size: 10px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .1em;
+  padding: 16px 16px 6px;
+}
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 16px; cursor: pointer;
+  color: #8b949e; font-size: 13px;
+  border-left: 3px solid transparent;
+  transition: background .15s, color .15s, border-color .15s;
+  text-decoration: none;
+}
+.nav-item:hover { background: #1f2938; color: #e6edf3; }
+.nav-item.active {
+  background: #1a2538; color: #3b82d4;
+  border-left-color: #3b82d4;
+}
+.nav-item .icon {
+  width: 18px; height: 18px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px;
+}
+.nav-item .count {
+  margin-left: auto; font-size: 10px; font-weight: 700;
+  background: #21262d; color: #57606a;
+  padding: 1px 6px; border-radius: 999px;
+}
+.nav-item.active .count { background: #1a3a5c; color: #3b82d4; }
+
+.nav-divider { height: 1px; background: #30363d; margin: 8px 0; }
+
+.nav-kpi-block { padding: 12px 16px; }
+.nav-kpi {
+  background: #0d1117; border: 1px solid #30363d;
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 8px;
+}
+.nav-kpi .nk-label { font-size: 10px; color: #57606a; text-transform: uppercase; letter-spacing: .06em; }
+.nav-kpi .nk-value { font-size: 20px; font-weight: 700; color: #3b82d4; }
+.nav-kpi .nk-sub   { font-size: 10px; color: #57606a; }
+.nav-kpi.warn  .nk-value { color: #e05c5c; }
+.nav-kpi.green .nk-value { color: #2ecc9b; }
+.nav-kpi.purple .nk-value { color: #7c5cd8; }
+
+.nav-footer {
+  margin-top: auto; padding: 14px 16px;
+  font-size: 10px; color: #3c4347;
+  border-top: 1px solid #30363d;
+}
+
+/* ── CENTER CONTENT  60% ── */
+.center-panel {
+  flex: 1; overflow-y: auto;
+  background: #0d1117;
+  padding: 0;
+}
+
+/* Story sections */
+.story-section {
+  display: none; padding: 28px 32px 40px; min-height: 100%;
+}
+.story-section.visible { display: block; }
+
+.section-hero {
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid #21262d;
+}
+.section-hero .chapter {
+  font-size: 11px; font-weight: 700; color: #3b82d4;
+  text-transform: uppercase; letter-spacing: .1em; margin-bottom: 6px;
+}
+.section-hero h1 {
+  font-size: 24px; font-weight: 800; color: #e6edf3;
+  line-height: 1.3; margin-bottom: 8px;
+}
+.section-hero p { font-size: 13px; color: #8b949e; max-width: 620px; }
+
+/* KPI strip */
+.kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px; margin-bottom: 24px;
+}
+.kpi-card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; padding: 16px 14px;
+}
+.kpi-card .kc-label { font-size: 10px; text-transform: uppercase; letter-spacing: .07em; color: #57606a; margin-bottom: 4px; }
+.kpi-card .kc-value { font-size: 22px; font-weight: 800; color: #e6edf3; }
+.kpi-card .kc-sub   { font-size: 11px; color: #57606a; margin-top: 2px; }
+.kpi-card.blue   .kc-value { color: #3b82d4; }
+.kpi-card.red    .kc-value { color: #e05c5c; }
+.kpi-card.green  .kc-value { color: #2ecc9b; }
+.kpi-card.purple .kc-value { color: #7c5cd8; }
+.kpi-card.amber  .kc-value { color: #f5a623; }
+
+/* Chart grid */
+.chart-grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px; margin-bottom: 24px;
+}
+.chart-grid-1 { margin-bottom: 24px; }
+.chart-box {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; overflow: hidden;
+}
+.chart-box .cb-header {
+  padding: 12px 16px 8px;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.chart-box .cb-title {
+  font-size: 12px; font-weight: 700; color: #e6edf3; letter-spacing: .02em;
+}
+.chart-box .cb-badge {
+  font-size: 10px; padding: 2px 8px; border-radius: 999px;
+  background: #21262d; color: #57606a;
+}
+.chart-box .cb-badge.blue   { background: #1a3a5c; color: #3b82d4; }
+.chart-box .cb-badge.red    { background: #3a1a1a; color: #e05c5c; }
+.chart-box .cb-badge.green  { background: #0e2a22; color: #2ecc9b; }
+.chart-box img { width: 100%; display: block; }
+.chart-box .cb-note {
+  padding: 8px 16px 12px; font-size: 11px; color: #57606a;
+  border-top: 1px solid #21262d;
+}
+
+/* Insight cards */
+.insight-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px; margin-bottom: 24px;
+}
+.insight-card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; padding: 16px;
+  border-top: 3px solid #30363d;
+}
+.insight-card.blue   { border-top-color: #3b82d4; }
+.insight-card.red    { border-top-color: #e05c5c; }
+.insight-card.green  { border-top-color: #2ecc9b; }
+.insight-card.purple { border-top-color: #7c5cd8; }
+.insight-card .ic-title { font-size: 13px; font-weight: 700; color: #e6edf3; margin-bottom: 6px; }
+.insight-card .ic-body  { font-size: 12px; color: #8b949e; }
+.insight-card .ic-stat  { font-size: 20px; font-weight: 800; margin: 8px 0 4px; }
+.insight-card.blue   .ic-stat { color: #3b82d4; }
+.insight-card.red    .ic-stat { color: #e05c5c; }
+.insight-card.green  .ic-stat { color: #2ecc9b; }
+.insight-card.purple .ic-stat { color: #7c5cd8; }
+
+/* Stats table */
+.tbl-wrap { overflow-x: auto; margin-bottom: 20px; }
+table {
+  width: 100%; border-collapse: collapse;
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; overflow: hidden;
+}
+thead th {
+  background: #21262d; font-size: 11px; font-weight: 700;
+  text-align: right; padding: 10px 14px;
+  border-bottom: 1px solid #30363d; color: #57606a;
+  text-transform: uppercase; letter-spacing: .06em;
+}
+thead th:first-child { text-align: left; }
+tbody td {
+  text-align: right; padding: 9px 14px;
+  border-bottom: 1px solid #21262d; font-size: 12px; color: #c9d1d9;
+}
+tbody td:first-child { text-align: left; font-weight: 600; color: #3b82d4; }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: #1a2030; }
+
+/* Correlation bar */
+.corr-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 10px;
+}
+.corr-label { width: 80px; font-size: 12px; color: #c9d1d9; flex-shrink: 0; }
+.corr-bar-track {
+  flex: 1; height: 10px; background: #21262d;
+  border-radius: 999px; overflow: hidden;
+}
+.corr-bar-fill {
+  height: 100%; border-radius: 999px;
+}
+.corr-val { width: 44px; text-align: right; font-size: 12px; font-weight: 700; flex-shrink: 0; }
+
+/* ── RIGHT CONTROLS  20% ── */
+.ctrl-panel {
+  width: 20%; min-width: 180px; max-width: 260px;
+  background: #161b22; border-left: 1px solid #30363d;
+  display: flex; flex-direction: column;
+  overflow-y: auto;
+}
+.ctrl-header {
+  padding: 16px; border-bottom: 1px solid #30363d;
+  font-size: 11px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .09em;
+}
+.ctrl-block { padding: 14px 16px; border-bottom: 1px solid #21262d; }
+.ctrl-block-title {
+  font-size: 11px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .07em; margin-bottom: 10px;
+}
+.ctrl-btn {
+  display: block; width: 100%;
+  background: #21262d; border: 1px solid #30363d;
+  border-radius: 7px; color: #c9d1d9; font-size: 12px;
+  padding: 8px 12px; cursor: pointer; text-align: left;
+  margin-bottom: 7px; transition: background .15s, border-color .15s;
+  font-family: inherit;
+}
+.ctrl-btn:hover { background: #2d333b; border-color: #3b82d4; color: #e6edf3; }
+.ctrl-btn.active { background: #1a3a5c; border-color: #3b82d4; color: #3b82d4; font-weight: 600; }
+
+/* progress steps */
+.story-steps { padding: 14px 16px; }
+.step-label {
+  font-size: 11px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .07em; margin-bottom: 12px;
+}
+.step {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin-bottom: 14px; cursor: pointer;
+}
+.step-num {
+  width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 700;
+  background: #21262d; color: #57606a; border: 1px solid #30363d;
+  transition: background .2s, color .2s;
+}
+.step.active .step-num { background: #3b82d4; color: #fff; border-color: #3b82d4; }
+.step.done .step-num   { background: #2ecc9b; color: #fff; border-color: #2ecc9b; }
+.step-info .st-title { font-size: 12px; color: #c9d1d9; }
+.step.active .step-info .st-title { color: #3b82d4; font-weight: 700; }
+.step-info .st-sub   { font-size: 10px; color: #57606a; }
+
+/* filter chips */
+.chip-group { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip {
+  font-size: 11px; padding: 4px 10px; border-radius: 999px;
+  background: #21262d; border: 1px solid #30363d; color: #8b949e;
+  cursor: pointer; transition: background .15s, color .15s;
+  font-family: inherit;
+}
+.chip:hover { background: #2d333b; color: #e6edf3; }
+.chip.active { background: #1a3a5c; border-color: #3b82d4; color: #3b82d4; }
+
+/* data quality mini table */
+.dq-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid #21262d;
+  font-size: 12px; color: #8b949e;
+}
+.dq-row:last-child { border-bottom: none; }
+.dq-row .ok  { color: #2ecc9b; font-weight: 700; }
+.dq-row .bad { color: #e05c5c; font-weight: 700; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: #161b22; }
+::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3b82d4; }
+
+/* ═══════════════════════════════════════════════
+   ABOUT DATA — DATA TABLE
+═══════════════════════════════════════════════ */
+.about-table-block {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; overflow: hidden; margin-bottom: 28px;
+}
+.about-table-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 18px; border-bottom: 1px solid #30363d;
+  flex-wrap: wrap; gap: 10px;
+}
+.about-table-title {
+  font-size: 13px; font-weight: 700; color: #e6edf3;
+  display: flex; align-items: center; gap: 10px;
+}
+.about-table-badge {
+  font-size: 10px; padding: 2px 9px; border-radius: 999px;
+  background: #21262d; color: #57606a; font-weight: 600;
+}
+.about-legend {
+  display: flex; align-items: center; gap: 14px;
+}
+.legend-dot {
+  width: 10px; height: 10px; border-radius: 2px; display: inline-block;
+}
+.legend-dot.num { background: #1a3a5c; border: 1px solid #3b82d4; }
+.legend-dot.cat { background: #2a1f42; border: 1px solid #7c5cd8; }
+.legend-dot.tgt { background: #1e3025; border: 1px solid #2ecc9b; }
+.legend-txt { font-size: 11px; color: #57606a; margin-left: 4px; }
+
+/* fixed 7-row height, rest scrollable */
+.about-table-wrap {
+  max-height: 263px;   /* ~37.5px per row × 7 rows */
+  overflow-y: auto;
+  overflow-x: auto;
+}
+.about-table {
+  width: 100%; border-collapse: collapse;
+  background: transparent; border: none; border-radius: 0;
+  min-width: 600px;
+}
+.about-table thead {
+  position: sticky; top: 0; z-index: 2;
+}
+.about-table thead th {
+  background: #1a1f29; border-bottom: 2px solid #30363d;
+  font-size: 11px; font-weight: 700; padding: 9px 14px;
+  text-align: left; text-transform: uppercase; letter-spacing: .07em;
+  white-space: nowrap;
+}
+/* column-type colour-coding on headers */
+.about-table thead th.col-num {
+  color: #3b82d4;
+  border-top: 2px solid #3b82d4;
+  background: #111827;
+}
+.about-table thead th.col-cat {
+  color: #7c5cd8;
+  border-top: 2px solid #7c5cd8;
+  background: #120e1e;
+}
+.about-table thead th.col-tgt {
+  color: #2ecc9b;
+  border-top: 2px solid #2ecc9b;
+  background: #0d1a14;
+}
+.about-table tbody tr {
+  border-bottom: 1px solid #21262d;
+  transition: background .12s;
+}
+.about-table tbody tr:last-child { border-bottom: none; }
+.about-table tbody tr:hover { background: #1a2030; }
+.about-table tbody td {
+  font-size: 12px; color: #c9d1d9; padding: 8px 14px;
+  white-space: nowrap;
+}
+/* row number cell */
+.row-idx {
+  color: #3c4347 !important; font-size: 11px !important;
+  font-weight: 700; min-width: 32px;
+}
+/* column tint on body cells */
+.about-table tbody td:nth-child(2),   /* age */
+.about-table tbody td:nth-child(4),   /* bmi */
+.about-table tbody td:nth-child(5) {  /* children */
+  color: #93b8e8;
+}
+.about-table tbody td:nth-child(3),   /* sex */
+.about-table tbody td:nth-child(6),   /* smoker */
+.about-table tbody td:nth-child(7) {  /* region */
+  color: #b39ddb;
+}
+.tgt-cell {
+  color: #2ecc9b !important; font-weight: 600;
+}
+/* smoker badge */
+.val-yes {
+  background: #3a1a1a; color: #e05c5c;
+  padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+}
+.val-no {
+  background: #0e2a22; color: #2ecc9b;
+  padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+}
+.about-table-footer {
+  padding: 8px 18px; font-size: 11px; color: #3c4347;
+  border-top: 1px solid #21262d; background: #0d1117;
+}
+
+/* ═══════════════════════════════════════════════
+   ABOUT DATA — COLUMN DICTIONARY
+═══════════════════════════════════════════════ */
+.col-desc-block { margin-bottom: 10px; }
+.col-desc-title {
+  font-size: 11px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .09em;
+  margin-bottom: 14px;
+}
+.col-desc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px;
+}
+.col-desc-card {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 8px; padding: 12px 14px;
+}
+.col-desc-card.tgt-card { border-color: #2ecc9b33; }
+.col-desc-header {
+  display: flex; align-items: center; gap: 8px; margin-bottom: 6px;
+}
+.col-pill {
+  font-size: 9px; font-weight: 800; padding: 2px 7px;
+  border-radius: 4px; letter-spacing: .07em; flex-shrink: 0;
+}
+.col-pill.num { background: #1a3a5c; color: #3b82d4; }
+.col-pill.cat { background: #2a1f42; color: #7c5cd8; }
+.col-pill.tgt { background: #0e2a22; color: #2ecc9b; }
+.col-name {
+  font-size: 13px; font-weight: 700; color: #e6edf3;
+  font-family: "Consolas", "Fira Code", monospace;
+}
+.col-desc-text {
+  font-size: 12px; color: #8b949e; line-height: 1.5; margin-bottom: 6px;
+}
+.col-desc-meta {
+  font-size: 10px; color: #3c4347;
+  font-family: "Consolas", "Fira Code", monospace;
+}
+
+/* ═══════════════════════════════════════════════
+   DATA CLEANING SECTION
+═══════════════════════════════════════════════ */
+
+/* Before / After scorecard */
+.clean-scorecard {
+  display: flex; align-items: center; gap: 0;
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; padding: 20px 24px;
+  margin-bottom: 28px; flex-wrap: wrap; gap: 16px;
+}
+.clean-score-col { text-align: center; }
+.clean-score-label { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .07em; margin-bottom: 6px; }
+.before-label { color: #e05c5c; }
+.after-label  { color: #2ecc9b; }
+.clean-score-val  { font-size: 28px; font-weight: 800; }
+.before-val { color: #57606a; }
+.after-val  { color: #2ecc9b; }
+.clean-score-sub  { font-size: 11px; color: #57606a; margin-top: 2px; }
+.clean-score-arrow { font-size: 24px; color: #30363d; padding: 0 8px; }
+.clean-score-divider { width: 1px; background: #30363d; align-self: stretch; margin: 0 8px; }
+.clean-score-stat { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 12px; }
+.cs-num { font-size: 22px; font-weight: 800; }
+.cs-num.red    { color: #e05c5c; }
+.cs-num.green  { color: #2ecc9b; }
+.cs-num.amber  { color: #f5a623; }
+.cs-txt { font-size: 11px; color: #57606a; white-space: nowrap; }
+
+/* Section sub-label */
+.clean-section-label {
+  font-size: 11px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .09em;
+  margin-bottom: 12px;
+}
+
+/* Check cards */
+.clean-checks { display: flex; flex-direction: column; gap: 10px; margin-bottom: 24px; }
+.clean-check {
+  display: flex; gap: 14px; align-items: flex-start;
+  background: #161b22; border: 1px solid #30363d;
+  border-left: 4px solid #30363d;
+  border-radius: 0 10px 10px 0; padding: 16px;
+}
+.clean-check.pass  { border-left-color: #2ecc9b; }
+.clean-check.fixed { border-left-color: #3b82d4; }
+.clean-check.kept  { border-left-color: #f5a623; }
+
+.clean-check-icon {
+  width: 28px; height: 28px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700; margin-top: 1px;
+}
+.clean-check-icon.pass  { background: #0e2a22; color: #2ecc9b; }
+.clean-check-icon.fixed { background: #1a3a5c; color: #3b82d4; }
+.clean-check-icon.kept  { background: #2a1e08; color: #f5a623; }
+
+.clean-check-body { flex: 1; }
+.clean-check-title {
+  font-size: 13px; font-weight: 700; color: #e6edf3;
+  margin-bottom: 5px; display: flex; align-items: center; gap: 8px;
+}
+.clean-tag {
+  font-size: 9px; font-weight: 800; padding: 2px 7px;
+  border-radius: 4px; letter-spacing: .06em; vertical-align: middle;
+}
+.clean-tag.pass  { background: #0e2a22; color: #2ecc9b; }
+.clean-tag.fixed { background: #1a3a5c; color: #3b82d4; }
+.clean-tag.kept  { background: #2a1e08; color: #f5a623; }
+
+.clean-check-desc { font-size: 12px; color: #8b949e; line-height: 1.6; margin-bottom: 8px; }
+
+.clean-check-detail {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px;
+}
+.cd-item {
+  font-size: 11px; padding: 2px 8px; border-radius: 4px;
+  background: #21262d; color: #57606a;
+  font-family: "Consolas", "Fira Code", monospace;
+}
+.cd-item.num  { background: #111827; color: #3b82d4; }
+.cd-item.cat  { background: #120e1e; color: #7c5cd8; }
+.cd-item.tgt  { background: #0d1a14; color: #2ecc9b; }
+.cd-item.warn { background: #2a1e08; color: #f5a623; }
+
+.clean-action {
+  font-size: 11px; font-style: italic; padding: 5px 10px;
+  border-radius: 5px; display: inline-block;
+}
+.clean-action.none { background: #0e2a22; color: #2ecc9b44; color: #2a4a3a; }
+.clean-action.kept { background: #2a1e08; color: #9a7020; }
+
+/* Before/After mini-table inside duplicate check */
+.clean-before-after {
+  display: flex; align-items: flex-start; gap: 12px;
+  margin-top: 10px; flex-wrap: wrap;
+}
+.cba-side { flex: 1; min-width: 260px; }
+.cba-label {
+  font-size: 10px; font-weight: 700; text-transform: uppercase;
+  letter-spacing: .07em; margin-bottom: 6px; color: #57606a;
+}
+.cba-side.before .cba-label { color: #e05c5c; }
+.cba-side.after  .cba-label { color: #2ecc9b; }
+.cba-table {
+  width: 100%; border-collapse: collapse;
+  background: #0d1117; border: 1px solid #30363d;
+  border-radius: 6px; overflow: hidden; font-size: 11px;
+}
+.cba-table thead th {
+  background: #21262d; color: #57606a; font-size: 10px;
+  font-weight: 700; padding: 6px 10px; text-align: left;
+  text-transform: uppercase; border-bottom: 1px solid #30363d;
+  border-top: none;
+}
+.cba-table tbody td { padding: 6px 10px; color: #c9d1d9; border-bottom: 1px solid #21262d; }
+.cba-table tbody tr:last-child td { border-bottom: none; }
+.dup-row td { color: #8b949e; }
+.dup-highlight td { background: #2a1515 !important; color: #e05c5c !important; text-decoration: line-through; opacity: .8; }
+.cba-note { font-size: 10px; color: #57606a; margin-top: 5px; font-style: italic; }
+.cba-arrow { font-size: 20px; color: #30363d; padding-top: 32px; }
+
+/* Final verdict banner */
+.clean-verdict {
+  display: flex; align-items: center; gap: 16px;
+  background: #0e2a22; border: 1px solid #2ecc9b44;
+  border-radius: 10px; padding: 18px 20px;
+}
+.cv-icon {
+  width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+  background: #2ecc9b; color: #0d1117;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; font-weight: 900;
+}
+.cv-title { font-size: 14px; font-weight: 700; color: #2ecc9b; margin-bottom: 4px; }
+.cv-desc  { font-size: 12px; color: #57a07a; line-height: 1.6; }
+
+/* ═══════════════════════════════════════════════
+   DATA DISTRIBUTION SECTION
+═══════════════════════════════════════════════ */
+
+/* Legend bar */
+.dist-legend {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 8px; padding: 10px 16px; margin-bottom: 24px;
+}
+.dl-dot {
+  width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0;
+  display: inline-block;
+}
+.dl-dot.num { background: #1a3a5c; border: 1.5px solid #3b82d4; }
+.dl-dot.cat { background: #2a1f42; border: 1.5px solid #7c5cd8; }
+.dl-dot.tgt { background: #1e3025; border: 1.5px solid #2ecc9b; }
+.dl-txt { font-size: 11px; color: #57606a; }
+.dl-sep { width: 1px; height: 16px; background: #30363d; margin: 0 4px; }
+.dl-line {
+  display: inline-block; width: 22px; height: 2px; flex-shrink: 0;
+  border-radius: 999px;
+}
+.dl-line.mean   { background: #e05c5c; border: none; border-top: 2px dashed #e05c5c; height: 0; }
+.dl-line.median { background: #f5a623; border: none; border-top: 2px dotted #f5a623; height: 0; }
+
+/* Column block */
+.dist-col-block {
+  background: #161b22; border: 1px solid #30363d;
+  border-left: 4px solid #30363d;
+  border-radius: 0 10px 10px 0;
+  margin-bottom: 20px; overflow: hidden;
+}
+.dist-col-block.num { border-left-color: #3b82d4; }
+.dist-col-block.cat { border-left-color: #7c5cd8; }
+.dist-col-block.tgt { border-left-color: #2ecc9b; }
+
+/* Column header row */
+.dist-col-header {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
+  padding: 14px 18px 12px; border-bottom: 1px solid #21262d;
+}
+.dist-col-pill {
+  font-size: 9px; font-weight: 800; padding: 3px 8px;
+  border-radius: 4px; letter-spacing: .07em; flex-shrink: 0;
+}
+.dist-col-pill.num { background: #1a3a5c; color: #3b82d4; }
+.dist-col-pill.cat { background: #2a1f42; color: #7c5cd8; }
+.dist-col-pill.tgt { background: #0e2a22; color: #2ecc9b; }
+.dist-col-name {
+  font-size: 15px; font-weight: 800; color: #e6edf3;
+  font-family: "Consolas", "Fira Code", monospace;
+}
+.dist-col-sub { font-size: 11px; color: #57606a; }
+
+/* Mini stat chips inline */
+.dist-mini-stats {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  margin-left: auto;
+}
+.dms {
+  font-size: 11px; color: #57606a; background: #21262d;
+  padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+}
+.dms b { color: #c9d1d9; font-weight: 700; }
+
+/* Chart image area */
+.dist-chart-wrap {
+  padding: 0; background: #0d1117;
+}
+.dist-chart-wrap img {
+  width: 100%; display: block;
+}
+
+/* Insight line under chart */
+.dist-insight {
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 18px; font-size: 12px; color: #8b949e;
+  line-height: 1.65; border-top: 1px solid #21262d;
+  background: #161b22;
+}
+.dist-insight strong { color: #c9d1d9; }
+.di-icon {
+  width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; margin-top: 1px;
+}
+.di-icon.num { background: #1a3a5c; color: #3b82d4; }
+.di-icon.cat { background: #2a1f42; color: #7c5cd8; }
+.di-icon.tgt { background: #0e2a22; color: #2ecc9b; }
+
+/* ═══════════════════════════════════════════════
+   DATA CORRELATION SECTION
+═══════════════════════════════════════════════ */
+.corr-section-label {
+  font-size: 11px; font-weight: 700; color: #57606a;
+  text-transform: uppercase; letter-spacing: .08em;
+  margin: 20px 0 10px; display: flex; align-items: center; gap: 10px;
+}
+.corr-r-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 10px;
+  border-radius: 999px; text-transform: none; letter-spacing: 0;
+}
+.corr-r-badge.red    { background: #3a1a1a; color: #e05c5c; border: 1px solid #e05c5c44; }
+.corr-r-badge.blue   { background: #1a3a5c; color: #3b82d4; border: 1px solid #3b82d444; }
+.corr-r-badge.purple { background: #2a1f42; color: #7c5cd8; border: 1px solid #7c5cd844; }
+
+/* Summary table */
+.corr-summary-table {
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 10px; overflow: hidden; margin-top: 4px;
+}
+.cst-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 100px 90px 1fr;
+  gap: 0;
+  align-items: center;
+  padding: 10px 16px;
+  border-bottom: 1px solid #21262d;
+  font-size: 12px;
+}
+.cst-row:last-child { border-bottom: none; }
+.cst-row.header {
+  background: #21262d; font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .07em; color: #57606a;
+  padding: 9px 16px;
+}
+.cst-row:not(.header):hover { background: #1a2030; }
+.cst-col { font-family: "Consolas","Fira Code",monospace; font-size: 12px; }
+.cst-col code { font-size: 12px; }
+.cst-col.red    code { color: #e05c5c; }
+.cst-col.blue   code { color: #3b82d4; }
+.cst-col.purple code { color: #7c5cd8; }
+.cst-bar-wrap {
+  display: flex; align-items: center; gap: 8px;
+}
+.cst-bar {
+  height: 8px; border-radius: 999px; min-width: 4px;
+  flex-shrink: 0;
+}
+.cst-rval { font-size: 12px; font-weight: 700; white-space: nowrap; }
+.cst-desc { font-size: 11px; color: #57606a; }
+/* ═══════════════════════════════════════════════
+   AI ASSISTANT CHAT
+═══════════════════════════════════════════════ */
+/* Floating trigger button */
+.ai-fab {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9000;
+  width: 50px; height: 50px; border-radius: 50%;
+  background: #3b82d4; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 4px 16px rgba(59,130,212,.45);
+  transition: background .2s, transform .15s;
+  font-size: 20px; color: #fff;
+}
+.ai-fab:hover { background: #2563b0; transform: scale(1.07); }
+
+/* Chat panel */
+.ai-panel {
+  position: fixed; bottom: 84px; right: 24px; z-index: 9000;
+  width: 360px; max-height: 540px;
+  background: #161b22; border: 1px solid #30363d;
+  border-radius: 14px; display: flex; flex-direction: column;
+  box-shadow: 0 8px 32px rgba(0,0,0,.55);
+  overflow: hidden;
+  transition: opacity .2s, transform .2s;
+}
+.ai-panel.hidden { opacity: 0; pointer-events: none; transform: translateY(12px); }
+
+/* Panel header */
+.ai-panel-header {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 14px; background: #1f2938;
+  border-bottom: 1px solid #30363d; flex-shrink: 0;
+}
+.ai-panel-title { font-size: 13px; font-weight: 700; color: #e6edf3; flex: 1; }
+.ai-panel-sub   { font-size: 10px; color: #57606a; }
+.ai-panel-close {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: #21262d; border: none; cursor: pointer;
+  color: #57606a; font-size: 14px; display: flex;
+  align-items: center; justify-content: center;
+  transition: background .15s, color .15s;
+}
+.ai-panel-close:hover { background: #3a1a1a; color: #e05c5c; }
+
+/* API key bar */
+.ai-key-bar {
+  display: flex; gap: 6px; align-items: center;
+  padding: 10px 12px; border-bottom: 1px solid #21262d;
+  background: #0d1117; flex-shrink: 0;
+}
+.ai-key-input {
+  flex: 1; background: #21262d; border: 1px solid #30363d;
+  border-radius: 6px; color: #c9d1d9; font-size: 11px;
+  padding: 6px 10px; font-family: inherit; outline: none;
+  transition: border-color .15s;
+}
+.ai-key-input:focus { border-color: #3b82d4; }
+.ai-key-input::placeholder { color: #3c4347; }
+.ai-key-btn {
+  background: #21262d; border: 1px solid #30363d;
+  border-radius: 6px; color: #57606a; font-size: 11px;
+  padding: 6px 10px; cursor: pointer; font-family: inherit;
+  white-space: nowrap; transition: background .15s, color .15s, border-color .15s;
+}
+.ai-key-btn:hover { background: #2d333b; color: #e6edf3; border-color: #3b82d4; }
+.ai-key-btn.saved { background: #0e2a22; color: #2ecc9b; border-color: #2ecc9b44; }
+.ai-key-status { font-size: 10px; color: #57606a; padding: 0 4px; white-space: nowrap; }
+
+/* Message thread */
+.ai-messages {
+  flex: 1; overflow-y: auto; padding: 12px;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ai-msg {
+  max-width: 88%; padding: 9px 12px;
+  border-radius: 10px; font-size: 12px; line-height: 1.6;
+}
+.ai-msg.user {
+  align-self: flex-end;
+  background: #1a3a5c; color: #93b8e8;
+  border-bottom-right-radius: 3px;
+}
+.ai-msg.bot {
+  align-self: flex-start;
+  background: #21262d; color: #c9d1d9;
+  border-bottom-left-radius: 3px;
+}
+.ai-msg.bot strong { color: #e6edf3; }
+.ai-msg.error { background: #3a1a1a; color: #e05c5c; }
+.ai-msg.thinking { color: #57606a; font-style: italic; }
+
+/* Suggested questions */
+.ai-suggestions {
+  display: flex; flex-wrap: wrap; gap: 6px;
+  padding: 0 12px 10px; flex-shrink: 0;
+}
+.ai-sug {
+  font-size: 10px; padding: 4px 10px; border-radius: 999px;
+  background: #21262d; border: 1px solid #30363d; color: #57606a;
+  cursor: pointer; font-family: inherit;
+  transition: background .15s, color .15s, border-color .15s;
+}
+.ai-sug:hover { background: #1a3a5c; color: #3b82d4; border-color: #3b82d4; }
+
+/* Input row */
+.ai-input-row {
+  display: flex; gap: 6px; padding: 10px 12px;
+  border-top: 1px solid #21262d; flex-shrink: 0;
+  background: #161b22;
+}
+.ai-input {
+  flex: 1; background: #21262d; border: 1px solid #30363d;
+  border-radius: 8px; color: #e6edf3; font-size: 12px;
+  padding: 8px 12px; font-family: inherit; outline: none;
+  resize: none; height: 36px; line-height: 1.4;
+  transition: border-color .15s;
+}
+.ai-input:focus { border-color: #3b82d4; }
+.ai-input::placeholder { color: #3c4347; }
+.ai-send {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: #3b82d4; border: none; cursor: pointer;
+  color: #fff; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; transition: background .15s;
+}
+.ai-send:hover { background: #2563b0; }
+.ai-send:disabled { background: #21262d; color: #3c4347; cursor: not-allowed; }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════ TOP BAR ══════════════════════ -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="dot"></div>
+    <span>InsureAnalytics</span>
+    <small>data.csv &nbsp;|&nbsp; 1,337 records &nbsp;|&nbsp; 7 variables</small>
+  </div>
+  <div class="topbar-meta">
+    <span class="pill active">Analysis</span>
+    <span class="pill">Python + pandas</span>
+    <span class="pill">2026-12-17</span>
+  </div>
+</div>
+
+<!-- ══════════════════════ THREE PANELS ══════════════════════ -->
+<div class="shell">
+
+  <!-- ════════ LEFT NAV (20%) ════════ -->
+  <nav class="nav-panel">
+    <div class="nav-logo">
+      <div class="title">Story Chapters</div>
+      <div class="sub">Navigate the analysis</div>
+    </div>
+
+    <div class="nav-section-label">The Story</div>
+    <a class="nav-item active" onclick="showSection('overview')">
+      <span class="icon">&#9679;</span> About Data <span class="count">7 cols</span>
+    </a>
+    <a class="nav-item" onclick="showSection('cleaning')">
+      <span class="icon">&#9711;</span> Data Cleaning <span class="count">7 checks</span>
+    </a>
+    <a class="nav-item" onclick="showSection('stats')">
+      <span class="icon">&#9632;</span> Distribution <span class="count">7 cols</span>
+    </a>
+    <a class="nav-item" onclick="showSection('smoking')">
+      <span class="icon">&#9650;</span> Correlation <span class="count">8 charts</span>
+    </a>
+    <a class="nav-item" onclick="showSection('demographics')">
+      <span class="icon">&#9670;</span> Demographics <span class="count">age&sdot;sex</span>
+    </a>
+    <a class="nav-item" onclick="showSection('geography')">
+      <span class="icon">&#9676;</span> Geography <span class="count">4 regions</span>
+    </a>
+    <a class="nav-item" onclick="showSection('visuals')">
+      <span class="icon">&#9638;</span> Visualisations <span class="count">8 charts</span>
+    </a>
+    <a class="nav-item" onclick="showSection('kpis')">
+      <span class="icon">&#9830;</span> KPIs <span class="count">6 metrics</span>
+    </a>
+    <a class="nav-item" onclick="showSection('findings')">
+      <span class="icon">&#9733;</span> Key Insights
+    </a>
+
+    <div class="nav-divider"></div>
+    <div class="nav-section-label">Quick Stats</div>
+
+    <div class="nav-kpi-block">
+      <div class="nav-kpi">
+        <div class="nk-label">Avg Charge</div>
+        <div class="nk-value">$13,279</div>
+        <div class="nk-sub">per person</div>
+      </div>
+      <div class="nav-kpi warn">
+        <div class="nk-label">Smoker Premium</div>
+        <div class="nk-value">3.8x</div>
+        <div class="nk-sub">vs non-smoker</div>
+      </div>
+      <div class="nav-kpi green">
+        <div class="nk-label">Data Quality</div>
+        <div class="nk-value">100%</div>
+        <div class="nk-sub">no missing values</div>
+      </div>
+    </div>
+
+    <div class="nav-footer">Made with IBM Bob &bull; Python analysis</div>
+  </nav>
+
+  <!-- ════════ CENTER CONTENT (60%) ════════ -->
+  <main class="center-panel">
+
+    <!-- ── Chapter 1: About Data ── -->
+    <section class="story-section visible" id="sec-overview">
+
+      <!-- TITLE + DESCRIPTION -->
+      <div class="section-hero">
+        <div class="chapter">Chapter 1 &mdash; About Data</div>
+        <h1>US Health Insurance Dataset</h1>
+        <p>This dataset contains medical insurance charges billed to <strong style="color:#e6edf3">1,337 policyholders</strong> across four US regions. It was collected to understand how personal attributes — age, body mass index, smoking habits, family size, and geography — influence annual insurance premiums. The data is clean, complete, and free of missing values, making it ideal for exploratory analysis and predictive modelling.</p>
+      </div>
+
+      <!-- KPI STRIP -->
+      <div class="kpi-strip" style="margin-bottom:28px">
+        <div class="kpi-card blue">
+          <div class="kc-label">Total Records</div>
+          <div class="kc-value">1,337</div>
+          <div class="kc-sub">after deduplication</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kc-label">Columns</div>
+          <div class="kc-value">7</div>
+          <div class="kc-sub">3 numeric · 3 categ. · 1 target</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kc-label">Missing Values</div>
+          <div class="kc-value">0</div>
+          <div class="kc-sub">100% complete</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kc-label">Duplicates</div>
+          <div class="kc-value">1</div>
+          <div class="kc-sub">removed before analysis</div>
+        </div>
+      </div>
+
+      <!-- DATA TABLE -->
+      <div class="about-table-block">
+        <div class="about-table-header">
+          <div class="about-table-title">
+            Dataset Preview
+            <span class="about-table-badge">1,337 rows &times; 7 columns</span>
+          </div>
+          <div class="about-legend">
+            <span class="legend-dot num"></span><span class="legend-txt">Numerical</span>
+            <span class="legend-dot cat"></span><span class="legend-txt">Categorical</span>
+            <span class="legend-dot tgt"></span><span class="legend-txt">Target</span>
+          </div>
+        </div>
+        <div class="about-table-wrap">
+          <table class="about-table">
+            <thead>
+              <tr>
+                <th class="col-num">#</th>
+                <th class="col-num">age</th>
+                <th class="col-cat">sex</th>
+                <th class="col-num">bmi</th>
+                <th class="col-num">children</th>
+                <th class="col-cat">smoker</th>
+                <th class="col-cat">region</th>
+                <th class="col-tgt">charges</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="row-idx">1</td><td>19</td><td>female</td><td>27.90</td><td>0</td><td><span class="val-yes">yes</span></td><td>southwest</td><td class="tgt-cell">$16,884.92</td></tr>
+              <tr><td class="row-idx">2</td><td>18</td><td>male</td><td>33.77</td><td>1</td><td><span class="val-no">no</span></td><td>southeast</td><td class="tgt-cell">$1,725.55</td></tr>
+              <tr><td class="row-idx">3</td><td>28</td><td>male</td><td>33.00</td><td>3</td><td><span class="val-no">no</span></td><td>southeast</td><td class="tgt-cell">$4,449.46</td></tr>
+              <tr><td class="row-idx">4</td><td>33</td><td>male</td><td>22.71</td><td>0</td><td><span class="val-no">no</span></td><td>northwest</td><td class="tgt-cell">$21,984.47</td></tr>
+              <tr><td class="row-idx">5</td><td>32</td><td>male</td><td>28.88</td><td>0</td><td><span class="val-no">no</span></td><td>northwest</td><td class="tgt-cell">$3,866.86</td></tr>
+              <tr><td class="row-idx">6</td><td>31</td><td>female</td><td>25.74</td><td>0</td><td><span class="val-no">no</span></td><td>southeast</td><td class="tgt-cell">$3,756.62</td></tr>
+              <tr><td class="row-idx">7</td><td>46</td><td>female</td><td>33.44</td><td>1</td><td><span class="val-no">no</span></td><td>southeast</td><td class="tgt-cell">$8,240.59</td></tr>
+              <tr><td class="row-idx">8</td><td>37</td><td>female</td><td>27.74</td><td>3</td><td><span class="val-no">no</span></td><td>northwest</td><td class="tgt-cell">$7,281.51</td></tr>
+              <tr><td class="row-idx">9</td><td>37</td><td>male</td><td>29.83</td><td>2</td><td><span class="val-no">no</span></td><td>northeast</td><td class="tgt-cell">$6,406.41</td></tr>
+              <tr><td class="row-idx">10</td><td>60</td><td>female</td><td>25.84</td><td>0</td><td><span class="val-no">no</span></td><td>northwest</td><td class="tgt-cell">$28,923.14</td></tr>
+              <tr><td class="row-idx">11</td><td>25</td><td>male</td><td>26.22</td><td>0</td><td><span class="val-no">no</span></td><td>northeast</td><td class="tgt-cell">$2,721.32</td></tr>
+              <tr><td class="row-idx">12</td><td>62</td><td>female</td><td>26.29</td><td>0</td><td><span class="val-yes">yes</span></td><td>southeast</td><td class="tgt-cell">$27,808.73</td></tr>
+              <tr><td class="row-idx">13</td><td>23</td><td>male</td><td>34.40</td><td>0</td><td><span class="val-no">no</span></td><td>southwest</td><td class="tgt-cell">$1,826.84</td></tr>
+              <tr><td class="row-idx">14</td><td>56</td><td>female</td><td>39.82</td><td>0</td><td><span class="val-no">no</span></td><td>southeast</td><td class="tgt-cell">$11,090.72</td></tr>
+              <tr><td class="row-idx">15</td><td>27</td><td>male</td><td>42.13</td><td>0</td><td><span class="val-yes">yes</span></td><td>southeast</td><td class="tgt-cell">$39,611.76</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="about-table-footer">Showing first 15 of 1,337 rows &mdash; scroll inside table to see more &bull; full dataset: data.csv</div>
+      </div>
+
+      <!-- COLUMN DESCRIPTIONS -->
+      <div class="col-desc-block">
+        <div class="col-desc-title">Column Dictionary</div>
+        <div class="col-desc-grid">
+
+          <div class="col-desc-card">
+            <div class="col-desc-header">
+              <span class="col-pill num">NUM</span>
+              <span class="col-name">age</span>
+            </div>
+            <div class="col-desc-text">Age of the primary policyholder in years, ranging from 18 to 64.</div>
+            <div class="col-desc-meta">Range: 18 – 64 &bull; dtype: integer</div>
+          </div>
+
+          <div class="col-desc-card">
+            <div class="col-desc-header">
+              <span class="col-pill cat">CAT</span>
+              <span class="col-name">sex</span>
+            </div>
+            <div class="col-desc-text">Biological sex of the policyholder — either <em>male</em> or <em>female</em>.</div>
+            <div class="col-desc-meta">Values: male, female &bull; dtype: string</div>
+          </div>
+
+          <div class="col-desc-card">
+            <div class="col-desc-header">
+              <span class="col-pill num">NUM</span>
+              <span class="col-name">bmi</span>
+            </div>
+            <div class="col-desc-text">Body Mass Index — a measure of body fat based on height and weight (kg/m²). Normal range is 18.5–24.9.</div>
+            <div class="col-desc-meta">Range: 15.96 – 53.13 &bull; dtype: float</div>
+          </div>
+
+          <div class="col-desc-card">
+            <div class="col-desc-header">
+              <span class="col-pill num">NUM</span>
+              <span class="col-name">children</span>
+            </div>
+            <div class="col-desc-text">Number of dependents covered by the insurance plan, from 0 to 5.</div>
+            <div class="col-desc-meta">Range: 0 – 5 &bull; dtype: integer</div>
+          </div>
+
+          <div class="col-desc-card">
+            <div class="col-desc-header">
+              <span class="col-pill cat">CAT</span>
+              <span class="col-name">smoker</span>
+            </div>
+            <div class="col-desc-text">Whether the policyholder is a smoker (<em>yes</em>) or not (<em>no</em>). Strongest predictor of charges.</div>
+            <div class="col-desc-meta">Values: yes (20.5%), no (79.5%) &bull; dtype: string</div>
+          </div>
+
+          <div class="col-desc-card">
+            <div class="col-desc-header">
+              <span class="col-pill cat">CAT</span>
+              <span class="col-name">region</span>
+            </div>
+            <div class="col-desc-text">Residential region of the policyholder in the US: northeast, southeast, southwest, or northwest.</div>
+            <div class="col-desc-meta">Values: 4 regions &bull; dtype: string</div>
+          </div>
+
+          <div class="col-desc-card tgt-card">
+            <div class="col-desc-header">
+              <span class="col-pill tgt">TGT</span>
+              <span class="col-name">charges</span>
+            </div>
+            <div class="col-desc-text">Annual medical insurance cost billed to the policyholder in USD. This is the target variable we aim to understand and predict.</div>
+            <div class="col-desc-meta">Range: $1,122 – $63,770 &bull; dtype: float</div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Chapter 2: Data Cleaning ── -->
+    <section class="story-section" id="sec-cleaning">
+
+      <div class="section-hero">
+        <div class="chapter">Chapter 2 &mdash; Data Cleaning</div>
+        <h1>What errors were found — and what was done?</h1>
+        <p>Python (pandas) was used to run a full audit: missing values, duplicate rows, data type validation, categorical consistency, numeric range sanity checks, and statistical outlier detection (IQR method). Three issues were identified. One was corrected; two were investigated and deliberately retained.</p>
+      </div>
+
+      <!-- BEFORE / AFTER SCORECARD -->
+      <div class="clean-scorecard">
+        <div class="clean-score-col">
+          <div class="clean-score-label before-label">&#9888; Before Cleaning</div>
+          <div class="clean-score-val before-val">1,338 rows</div>
+          <div class="clean-score-sub">raw dataset</div>
+        </div>
+        <div class="clean-score-arrow">&#8594;</div>
+        <div class="clean-score-col">
+          <div class="clean-score-label after-label">&#10003; After Cleaning</div>
+          <div class="clean-score-val after-val">1,337 rows</div>
+          <div class="clean-score-sub">analysis-ready</div>
+        </div>
+        <div class="clean-score-divider"></div>
+        <div class="clean-score-stat"><span class="cs-num red">1</span><span class="cs-txt">row removed</span></div>
+        <div class="clean-score-stat"><span class="cs-num green">0</span><span class="cs-txt">missing values</span></div>
+        <div class="clean-score-stat"><span class="cs-num green">0</span><span class="cs-txt">format errors</span></div>
+        <div class="clean-score-stat"><span class="cs-num amber">148</span><span class="cs-txt">outliers kept*</span></div>
+      </div>
+
+      <!-- FULL CHECK TABLE -->
+      <div class="clean-section-label">Full Audit Results — 7 Checks Run</div>
+      <div class="clean-checks">
+
+        <!-- CHECK 1: Missing values -->
+        <div class="clean-check pass">
+          <div class="clean-check-icon pass">&#10003;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">Missing Values <span class="clean-tag pass">PASS</span></div>
+            <div class="clean-check-desc">All 7 columns were scanned. No null or empty cells found in any row.</div>
+            <div class="clean-check-detail">
+              <span class="cd-item">age: 0</span><span class="cd-item">sex: 0</span><span class="cd-item">bmi: 0</span>
+              <span class="cd-item">children: 0</span><span class="cd-item">smoker: 0</span><span class="cd-item">region: 0</span><span class="cd-item">charges: 0</span>
+            </div>
+            <div class="clean-action none">No action required.</div>
+          </div>
+        </div>
+
+        <!-- CHECK 2: Duplicates -->
+        <div class="clean-check fixed">
+          <div class="clean-check-icon fixed">&#9998;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">Duplicate Rows <span class="clean-tag fixed">FIXED</span></div>
+            <div class="clean-check-desc">1 exact duplicate row detected and removed. The duplicate was an identical copy of an existing record.</div>
+            <div class="clean-before-after">
+              <div class="cba-side before">
+                <div class="cba-label">Before</div>
+                <table class="cba-table">
+                  <thead><tr><th>age</th><th>sex</th><th>bmi</th><th>children</th><th>smoker</th><th>region</th><th>charges</th></tr></thead>
+                  <tbody>
+                    <tr class="dup-row"><td>19</td><td>male</td><td>30.59</td><td>0</td><td>no</td><td>northwest</td><td>$1,639.56</td></tr>
+                    <tr class="dup-row dup-highlight"><td>19</td><td>male</td><td>30.59</td><td>0</td><td>no</td><td>northwest</td><td>$1,639.56</td></tr>
+                  </tbody>
+                </table>
+                <div class="cba-note">Row appeared twice — identical on all 7 columns</div>
+              </div>
+              <div class="cba-arrow">&#8594;</div>
+              <div class="cba-side after">
+                <div class="cba-label">After</div>
+                <table class="cba-table">
+                  <thead><tr><th>age</th><th>sex</th><th>bmi</th><th>children</th><th>smoker</th><th>region</th><th>charges</th></tr></thead>
+                  <tbody>
+                    <tr><td>19</td><td>male</td><td>30.59</td><td>0</td><td>no</td><td>northwest</td><td>$1,639.56</td></tr>
+                  </tbody>
+                </table>
+                <div class="cba-note">Duplicate removed &bull; 1,338 &rarr; 1,337 rows</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- CHECK 3: Data types -->
+        <div class="clean-check pass">
+          <div class="clean-check-icon pass">&#10003;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">Data Types <span class="clean-tag pass">PASS</span></div>
+            <div class="clean-check-desc">All columns have correct and expected data types. No type coercion was needed.</div>
+            <div class="clean-check-detail">
+              <span class="cd-item num">age: int64</span><span class="cd-item cat">sex: str</span>
+              <span class="cd-item num">bmi: float64</span><span class="cd-item num">children: int64</span>
+              <span class="cd-item cat">smoker: str</span><span class="cd-item cat">region: str</span>
+              <span class="cd-item tgt">charges: float64</span>
+            </div>
+            <div class="clean-action none">No action required.</div>
+          </div>
+        </div>
+
+        <!-- CHECK 4: Categorical values -->
+        <div class="clean-check pass">
+          <div class="clean-check-icon pass">&#10003;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">Categorical Consistency <span class="clean-tag pass">PASS</span></div>
+            <div class="clean-check-desc">All categorical columns contain only expected values. No typos, mixed casing, or extra whitespace detected.</div>
+            <div class="clean-check-detail">
+              <span class="cd-item cat">sex: male (676), female (662)</span>
+              <span class="cd-item cat">smoker: no (1,064), yes (274)</span>
+              <span class="cd-item cat">region: southeast (364), southwest (325), northwest (325), northeast (324)</span>
+            </div>
+            <div class="clean-action none">No action required.</div>
+          </div>
+        </div>
+
+        <!-- CHECK 5: Numeric sanity -->
+        <div class="clean-check pass">
+          <div class="clean-check-icon pass">&#10003;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">Numeric Range Sanity <span class="clean-tag pass">PASS</span></div>
+            <div class="clean-check-desc">All numeric values fall within physically plausible ranges. No negative ages, charges, or impossible BMI values found.</div>
+            <div class="clean-check-detail">
+              <span class="cd-item">age: 18–64 &#10003;</span>
+              <span class="cd-item">bmi: 15.96–53.13 &#10003;</span>
+              <span class="cd-item">children: 0–5 &#10003;</span>
+              <span class="cd-item">charges: $1,122–$63,770 &#10003;</span>
+            </div>
+            <div class="clean-action none">No action required.</div>
+          </div>
+        </div>
+
+        <!-- CHECK 6: BMI outliers -->
+        <div class="clean-check kept">
+          <div class="clean-check-icon kept">&#9888;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">BMI Outliers (IQR) <span class="clean-tag kept">KEPT</span></div>
+            <div class="clean-check-desc">9 rows have BMI above the IQR upper fence of 47.29. These range from 47.41 to 53.13 — representing severe clinical obesity. These are real, valid medical readings and must be retained for accurate analysis.</div>
+            <div class="clean-check-detail">
+              <span class="cd-item warn">IQR fence: 47.29</span>
+              <span class="cd-item warn">9 values above fence</span>
+              <span class="cd-item">examples: 49.06, 48.07, 47.52, 47.41, 50.38</span>
+              <span class="cd-item">max BMI: 53.13</span>
+            </div>
+            <div class="clean-action kept">Investigated &bull; Confirmed as valid extreme obesity readings &bull; No removal.</div>
+          </div>
+        </div>
+
+        <!-- CHECK 7: Charges outliers -->
+        <div class="clean-check kept">
+          <div class="clean-check-icon kept">&#9888;</div>
+          <div class="clean-check-body">
+            <div class="clean-check-title">Charges Outliers (IQR) <span class="clean-tag kept">KEPT</span></div>
+            <div class="clean-check-desc">139 rows have charges above the IQR upper fence of $34,489. Cross-referencing reveals all 139 belong to the smoker group — the extreme costs are explained by smoking, not data entry errors. Removing them would corrupt the analysis.</div>
+            <div class="clean-check-detail">
+              <span class="cd-item warn">IQR fence: $34,489</span>
+              <span class="cd-item warn">139 values above fence</span>
+              <span class="cd-item">all 139 are smokers &#10003;</span>
+              <span class="cd-item">max charge: $63,770</span>
+            </div>
+            <div class="clean-action kept">Investigated &bull; All confirmed as smoker-driven charges &bull; No removal.</div>
+          </div>
+        </div>
+
+      </div><!-- /clean-checks -->
+
+      <!-- FINAL VERDICT -->
+      <div class="clean-verdict">
+        <div class="cv-icon">&#10003;</div>
+        <div class="cv-body">
+          <div class="cv-title">Dataset is clean and analysis-ready</div>
+          <div class="cv-desc">1 duplicate row was removed (1,338 → 1,337 rows). All other checks passed. Statistical outliers in BMI and charges are real data points, not errors — they are retained and explained by clinical obesity and smoking respectively.</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Chapter 3: Data Distribution ── -->
+    <section class="story-section" id="sec-stats">
+      <div class="section-hero">
+        <div class="chapter">Chapter 3 &mdash; Data Distribution</div>
+        <h1>How is each column distributed?</h1>
+        <p>Every column is examined individually — histograms reveal shape and spread, box plots expose the median, quartiles, and outliers. Numeric columns (blue) show histogram + box plot. Categorical columns (purple) show count + percentage bars.</p>
+      </div>
+
+      <!-- ── TYPE LEGEND ── -->
+      <div class="dist-legend">
+        <span class="dl-dot num"></span><span class="dl-txt">Numerical column</span>
+        <span class="dl-dot cat"></span><span class="dl-txt">Categorical column</span>
+        <span class="dl-dot tgt"></span><span class="dl-txt">Target column</span>
+        <span class="dl-sep"></span>
+        <span class="dl-line mean"></span><span class="dl-txt">Mean</span>
+        <span class="dl-line median"></span><span class="dl-txt">Median</span>
+      </div>
+
+      <!-- ══ AGE ══ -->
+      <div class="dist-col-block num">
+        <div class="dist-col-header">
+          <span class="dist-col-pill num">NUM</span>
+          <span class="dist-col-name">age</span>
+          <span class="dist-col-sub">Age of policyholder (years)</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Mean <b>39.2</b></span>
+            <span class="dms">Median <b>39</b></span>
+            <span class="dms">Std <b>14.0</b></span>
+            <span class="dms">Range <b>18–64</b></span>
+            <span class="dms">Skew <b>+0.056 (symmetric)</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_age.png" alt="Age distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon num">i</span>
+          Age is approximately <strong>normally distributed</strong> — the histogram is roughly bell-shaped with no strong skew. Mean and median are almost equal (39.2 vs 39). Most policyholders are between 27 and 51 years old (IQR). No age outliers were detected.
+        </div>
+      </div>
+
+      <!-- ══ BMI ══ -->
+      <div class="dist-col-block num">
+        <div class="dist-col-header">
+          <span class="dist-col-pill num">NUM</span>
+          <span class="dist-col-name">bmi</span>
+          <span class="dist-col-sub">Body Mass Index (kg/m²)</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Mean <b>30.66</b></span>
+            <span class="dms">Median <b>30.40</b></span>
+            <span class="dms">Std <b>6.10</b></span>
+            <span class="dms">Range <b>15.96–53.13</b></span>
+            <span class="dms">Skew <b>+0.284 (slight right)</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_bmi.png" alt="BMI distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon num">i</span>
+          BMI follows a <strong>near-normal distribution</strong> with a slight right skew. The average BMI of 30.66 is just above the clinical obesity threshold of 30. The box plot shows 9 high-end outliers (above 47.3) representing severe obesity — confirmed as valid medical readings.
+        </div>
+      </div>
+
+      <!-- ══ CHILDREN ══ -->
+      <div class="dist-col-block num">
+        <div class="dist-col-header">
+          <span class="dist-col-pill num">NUM</span>
+          <span class="dist-col-name">children</span>
+          <span class="dist-col-sub">Number of dependents covered</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Mean <b>1.10</b></span>
+            <span class="dms">Median <b>1</b></span>
+            <span class="dms">Std <b>1.21</b></span>
+            <span class="dms">Range <b>0–5</b></span>
+            <span class="dms">Skew <b>+0.938 (right-skewed)</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_children.png" alt="Children distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon num">i</span>
+          Children shows a <strong>discrete right-skewed distribution</strong>. The majority of policyholders have 0–2 children. Counts drop sharply at 3+, with very few people having 4 or 5 dependents — the skew of +0.94 confirms this long right tail.
+        </div>
+      </div>
+
+      <!-- ══ CHARGES (target) ══ -->
+      <div class="dist-col-block tgt">
+        <div class="dist-col-header">
+          <span class="dist-col-pill tgt">TGT</span>
+          <span class="dist-col-name">charges</span>
+          <span class="dist-col-sub">Annual insurance charges (USD) — target variable</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Mean <b>$13,279</b></span>
+            <span class="dms">Median <b>$9,386</b></span>
+            <span class="dms">Std <b>$12,110</b></span>
+            <span class="dms">Range <b>$1,122–$63,770</b></span>
+            <span class="dms">Skew <b>+1.515 (heavy right)</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_charges.png" alt="Charges distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon tgt">i</span>
+          Charges is <strong>heavily right-skewed</strong> (skew = +1.52). The histogram shows two distinct humps — a large low-cost cluster (non-smokers, ~$5K–$15K) and a smaller high-cost cluster (smokers, $30K–$60K). The mean ($13,279) is pulled well above the median ($9,386) by the smoker tail. 139 statistical outliers are all smoker-driven and are retained.
+        </div>
+      </div>
+
+      <!-- ══ SEX ══ -->
+      <div class="dist-col-block cat">
+        <div class="dist-col-header">
+          <span class="dist-col-pill cat">CAT</span>
+          <span class="dist-col-name">sex</span>
+          <span class="dist-col-sub">Biological sex of policyholder</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Male <b>676 (50.6%)</b></span>
+            <span class="dms">Female <b>662 (49.5%)</b></span>
+            <span class="dms">Unique values <b>2</b></span>
+            <span class="dms">Balance <b>near-equal</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_sex.png" alt="Sex distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon cat">i</span>
+          The dataset is <strong>nearly perfectly balanced</strong> between male (50.6%) and female (49.5%) — only a 14-row difference. This balance means gender comparisons are fair and unbiased. No class imbalance issue.
+        </div>
+      </div>
+
+      <!-- ══ SMOKER ══ -->
+      <div class="dist-col-block cat">
+        <div class="dist-col-header">
+          <span class="dist-col-pill cat">CAT</span>
+          <span class="dist-col-name">smoker</span>
+          <span class="dist-col-sub">Whether policyholder is a smoker</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Non-smoker <b>1,064 (79.6%)</b></span>
+            <span class="dms">Smoker <b>274 (20.5%)</b></span>
+            <span class="dms">Unique values <b>2</b></span>
+            <span class="dms">Balance <b>imbalanced 4:1</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_smoker.png" alt="Smoker distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon cat">i</span>
+          The smoker column is <strong>imbalanced</strong> — 79.6% are non-smokers vs 20.5% smokers. Despite being the minority, smokers drive the most extreme insurance costs. This imbalance reflects real-world US smoking rates (~20%). Any predictive model must account for this class imbalance.
+        </div>
+      </div>
+
+      <!-- ══ REGION ══ -->
+      <div class="dist-col-block cat">
+        <div class="dist-col-header">
+          <span class="dist-col-pill cat">CAT</span>
+          <span class="dist-col-name">region</span>
+          <span class="dist-col-sub">US residential region of policyholder</span>
+          <div class="dist-mini-stats">
+            <span class="dms">Southeast <b>364 (27.2%)</b></span>
+            <span class="dms">Southwest <b>325 (24.3%)</b></span>
+            <span class="dms">Northwest <b>325 (24.3%)</b></span>
+            <span class="dms">Northeast <b>324 (24.2%)</b></span>
+          </div>
+        </div>
+        <div class="dist-chart-wrap">
+          <img src="charts/dist_region.png" alt="Region distribution">
+        </div>
+        <div class="dist-insight">
+          <span class="di-icon cat">i</span>
+          Region is <strong>well-balanced across all 4 US areas</strong> — roughly 24–27% each. The Southeast is marginally over-represented (27.2%). This near-uniform distribution means regional comparisons are reliable and not skewed by sample size differences.
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Chapter 4: Data Correlation ── -->
+    <section class="story-section" id="sec-smoking">
+      <div class="section-hero">
+        <div class="chapter">Chapter 4 &mdash; Data Correlation</div>
+        <h1>How does one column affect another?</h1>
+        <p>Correlation measures the strength and direction of the relationship between two variables. A value near <strong style="color:#e05c5c">+1</strong> means strong positive link, near <strong style="color:#3b82d4">−1</strong> means inverse, and near <strong style="color:#57606a">0</strong> means no linear relationship. We analyse every pair — using scatter plots, box plots, and violin plots to reveal the story behind the numbers.</p>
+      </div>
+
+      <!-- ── KPI STRIP ── -->
+      <div class="kpi-strip">
+        <div class="kpi-card red"><div class="kc-label">Strongest Link</div><div class="kc-value">0.787</div><div class="kc-sub">smoker → charges</div></div>
+        <div class="kpi-card blue"><div class="kc-label">Age → Charges</div><div class="kc-value">0.298</div><div class="kc-sub">moderate positive</div></div>
+        <div class="kpi-card purple"><div class="kc-label">BMI → Charges</div><div class="kc-value">0.198</div><div class="kc-sub">weak–moderate</div></div>
+        <div class="kpi-card green"><div class="kc-label">Weakest Link</div><div class="kc-value">0.058</div><div class="kc-sub">sex → charges</div></div>
+      </div>
+
+      <!-- ══ CHART 1: Heatmap + Bar side by side ══ -->
+      <div class="corr-section-label">Overview — All Variable Pairs</div>
+      <div class="chart-grid-2">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Correlation Heatmap</span>
+            <span class="cb-badge blue">All pairs</span>
+          </div>
+          <img src="charts/corr_heatmap.png" alt="Correlation heatmap">
+          <div class="cb-note">Deeper red = stronger positive correlation. The [charges, smoker] cell stands out at 0.787 — far ahead of every other pair.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Variable Ranking vs Charges</span>
+            <span class="cb-badge blue">Bar chart</span>
+          </div>
+          <img src="charts/corr_vs_charges.png" alt="Correlation vs charges bar">
+          <div class="cb-note">Smoker (0.787) dominates. Age (0.298) and BMI (0.198) are secondary. Children (0.067) and sex (0.058) have negligible linear impact.</div>
+        </div>
+      </div>
+
+      <!-- ══ CHART 2: Smoker box ══ -->
+      <div class="corr-section-label">smoker → charges &nbsp;<span class="corr-r-badge red">r = 0.787 · Strong</span></div>
+      <div class="chart-grid-2">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges by Smoker Status</span>
+            <span class="cb-badge red">Box plot</span>
+          </div>
+          <img src="charts/corr_smoker_charges.png" alt="Smoker box plot">
+          <div class="cb-note">Zero overlap between groups. The entire smoker IQR box sits above the top whisker of non-smokers. Mean: $32K vs $8.4K.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Avg Charges by Sex &amp; Smoker</span>
+            <span class="cb-badge blue">Grouped bar</span>
+          </div>
+          <img src="charts/corr_sex_smoker_charges.png" alt="Sex x smoker charges">
+          <div class="cb-note">Smoking overrides gender entirely. A female smoker pays ~3× more than a non-smoking male — sex barely matters once smoking is known.</div>
+        </div>
+      </div>
+
+      <!-- ══ CHART 3: Age ══ -->
+      <div class="corr-section-label">age → charges &nbsp;<span class="corr-r-badge blue">r = 0.298 · Moderate</span></div>
+      <div class="chart-grid-2">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Age vs Charges — Scatter</span>
+            <span class="cb-badge blue">Scatter + trend</span>
+          </div>
+          <img src="charts/corr_age_charges.png" alt="Age vs charges scatter">
+          <div class="cb-note">Both smokers and non-smokers show a rising trend with age. Three cost bands are visible: non-smokers low, smokers mid, high-BMI smokers at top.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges by Age Band — Violin</span>
+            <span class="cb-badge blue">Violin plot</span>
+          </div>
+          <img src="charts/corr_age_band_charges.png" alt="Age band violin">
+          <div class="cb-note">Charges grow steadily with age. The 56–64 band has the widest spread, partly because older smokers accumulate the highest bills.</div>
+        </div>
+      </div>
+
+      <!-- ══ CHART 4: BMI ══ -->
+      <div class="corr-section-label">bmi → charges &nbsp;<span class="corr-r-badge purple">r = 0.198 · Weak–Moderate</span></div>
+      <div class="chart-grid-2">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">BMI vs Charges — Scatter</span>
+            <span class="cb-badge purple">Scatter + trend</span>
+          </div>
+          <img src="charts/corr_bmi_charges.png" alt="BMI vs charges scatter">
+          <div class="cb-note">BMI alone is a weak predictor. But among smokers (red), high BMI amplifies costs severely — BMI × smoking is a compound risk factor.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges by Region</span>
+            <span class="cb-badge purple">Box plot</span>
+          </div>
+          <img src="charts/corr_region_charges.png" alt="Region box plot">
+          <div class="cb-note">Southeast leads in average charges ($14.7K). All regions have a similar spread — the difference is modest compared to the smoker effect.</div>
+        </div>
+      </div>
+
+      <!-- ══ CORRELATION SUMMARY TABLE ══ -->
+      <div class="corr-section-label">Summary — All Correlations with Charges</div>
+      <div class="corr-summary-table">
+        <div class="cst-row header">
+          <span>Variable</span><span>Correlation (r)</span><span>Strength</span><span>Direction</span><span>Interpretation</span>
+        </div>
+        <div class="cst-row">
+          <span class="cst-col red"><code>smoker</code></span>
+          <span><div class="cst-bar-wrap"><div class="cst-bar" style="width:78.7%;background:#e05c5c"></div><span class="cst-rval" style="color:#e05c5c">0.787</span></div></span>
+          <span><span class="clean-tag fixed" style="background:#3a1a1a;color:#e05c5c">Strong</span></span>
+          <span style="color:#e05c5c">Positive ↑</span>
+          <span class="cst-desc">Smokers pay 3.8× more. Single most powerful predictor.</span>
+        </div>
+        <div class="cst-row">
+          <span class="cst-col blue"><code>age</code></span>
+          <span><div class="cst-bar-wrap"><div class="cst-bar" style="width:29.8%;background:#3b82d4"></div><span class="cst-rval" style="color:#3b82d4">0.298</span></div></span>
+          <span><span class="clean-tag fixed" style="background:#1a3a5c;color:#3b82d4">Moderate</span></span>
+          <span style="color:#3b82d4">Positive ↑</span>
+          <span class="cst-desc">Older policyholders tend to pay more across all groups.</span>
+        </div>
+        <div class="cst-row">
+          <span class="cst-col purple"><code>bmi</code></span>
+          <span><div class="cst-bar-wrap"><div class="cst-bar" style="width:19.8%;background:#7c5cd8"></div><span class="cst-rval" style="color:#7c5cd8">0.198</span></div></span>
+          <span><span class="clean-tag fixed" style="background:#2a1f42;color:#7c5cd8">Weak</span></span>
+          <span style="color:#7c5cd8">Positive ↑</span>
+          <span class="cst-desc">Alone weak, but compounds heavily with smoking status.</span>
+        </div>
+        <div class="cst-row">
+          <span class="cst-col"><code>children</code></span>
+          <span><div class="cst-bar-wrap"><div class="cst-bar" style="width:6.7%;background:#57606a"></div><span class="cst-rval" style="color:#57606a">0.067</span></div></span>
+          <span><span class="clean-tag pass" style="opacity:.7">Negligible</span></span>
+          <span style="color:#57606a">Positive ↑</span>
+          <span class="cst-desc">Very weak linear relationship. Non-linear patterns exist.</span>
+        </div>
+        <div class="cst-row">
+          <span class="cst-col"><code>sex</code></span>
+          <span><div class="cst-bar-wrap"><div class="cst-bar" style="width:5.8%;background:#57606a"></div><span class="cst-rval" style="color:#57606a">0.058</span></div></span>
+          <span><span class="clean-tag pass" style="opacity:.7">Negligible</span></span>
+          <span style="color:#57606a">Positive ↑</span>
+          <span class="cst-desc">Gender has minimal independent effect on charges.</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Chapter 5: Demographics ── -->
+    <section class="story-section" id="sec-demographics">
+      <div class="section-hero">
+        <div class="chapter">Chapter 5 &mdash; Demographics</div>
+        <h1>How do age and gender shape costs?</h1>
+        <p>Age has a moderate positive relationship with charges. Gender plays a surprisingly small role — only an 11% gap between males and females.</p>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-card blue"><div class="kc-label">Age Correlation</div><div class="kc-value">0.298</div><div class="kc-sub">moderate effect</div></div>
+        <div class="kpi-card"><div class="kc-label">Avg — Male</div><div class="kc-value">$13,975</div><div class="kc-sub">50.5% of dataset</div></div>
+        <div class="kpi-card"><div class="kc-label">Avg — Female</div><div class="kc-value">$12,570</div><div class="kc-sub">49.5% of dataset</div></div>
+        <div class="kpi-card green"><div class="kc-label">Gender Correlation</div><div class="kc-value">0.058</div><div class="kc-sub">very weak</div></div>
+      </div>
+      <div class="chart-grid-2">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Age vs Charges</span>
+            <span class="cb-badge blue">Scatter</span>
+          </div>
+          <img src="charts/age_vs_charges.png" alt="Age vs charges">
+          <div class="cb-note">Three cost bands are visible — non-smokers low, smokers mid, and smokers with high BMI at the top.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Gender Distribution</span>
+            <span class="cb-badge">Pie</span>
+          </div>
+          <img src="charts/gender_pie.png" alt="Gender pie">
+          <div class="cb-note">Nearly even split: 50.5% male, 49.5% female. Well-balanced dataset with no gender bias.</div>
+        </div>
+      </div>
+      <div class="chart-grid-1">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Average Charges by Number of Children</span>
+            <span class="cb-badge blue">Bar</span>
+          </div>
+          <img src="charts/charges_by_children.png" alt="Children chart">
+          <div class="cb-note">Charges peak at 2–3 children (~$15K). The drop at 5 children ($8,786) is likely a small-sample anomaly — only a few policyholders have that many dependents.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Chapter 6: Geography ── -->
+    <section class="story-section" id="sec-geography">
+      <div class="section-hero">
+        <div class="chapter">Chapter 6 &mdash; Geography</div>
+        <h1>Does where you live affect your costs?</h1>
+        <p>Regional differences exist but are modest — a ~$2,400 spread across all 4 US regions. The Southeast leads in cost, possibly tied to higher smoking rates or BMI averages.</p>
+      </div>
+      <div class="kpi-strip">
+        <div class="kpi-card red"><div class="kc-label">Highest</div><div class="kc-value">Southeast</div><div class="kc-sub">$14,735 avg</div></div>
+        <div class="kpi-card"><div class="kc-label">Northeast</div><div class="kc-value">$13,406</div><div class="kc-sub">2nd highest</div></div>
+        <div class="kpi-card"><div class="kc-label">Northwest</div><div class="kc-value">$12,451</div><div class="kc-sub">3rd</div></div>
+        <div class="kpi-card green"><div class="kc-label">Lowest</div><div class="kc-value">Southwest</div><div class="kc-sub">$12,347 avg</div></div>
+      </div>
+      <div class="chart-grid-1">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Average Charges by Region</span>
+            <span class="cb-badge blue">Bar Chart</span>
+          </div>
+          <img src="charts/charges_by_region.png" alt="Region chart">
+          <div class="cb-note">Southeast is 19% more expensive than the cheapest region (Southwest). Still, regional effect is secondary compared to smoking.</div>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Region</th><th>Avg Charges</th><th>vs National Avg</th></tr></thead>
+          <tbody>
+            <tr><td>Southeast</td><td>$14,735</td><td>+11%</td></tr>
+            <tr><td>Northeast</td><td>$13,406</td><td>+1%</td></tr>
+            <tr><td>Northwest</td><td>$12,451</td><td>-6%</td></tr>
+            <tr><td>Southwest</td><td>$12,347</td><td>-7%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ── Chapter 7: Visualisations ── -->
+    <section class="story-section" id="sec-visuals">
+      <div class="section-hero">
+        <div class="chapter">Chapter 7 &mdash; Visualisations</div>
+        <h1>What do the charts reveal?</h1>
+        <p>A curated gallery of eight key charts drawn directly from the dataset. Each visualisation highlights a distinct pattern — from charge distributions and smoker impact to regional spread and age trends.</p>
+      </div>
+
+      <!-- ── ROW 1: Charge distribution + Smoker box plot ── -->
+      <div class="chart-grid-2" style="margin-bottom:16px">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges Distribution</span>
+            <span class="cb-badge blue">Histogram</span>
+          </div>
+          <img src="charts/charges_hist.png" alt="Charges histogram">
+          <div class="cb-note">Right-skewed distribution — most policyholders cluster below $20,000 but a smoker-driven tail extends to $63,770.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges by Smoker Status</span>
+            <span class="cb-badge red">Box plot</span>
+          </div>
+          <img src="charts/charges_smoker_box.png" alt="Charges by smoker box plot">
+          <div class="cb-note">Smokers' median charge ($34,456) sits far above the entire interquartile range of non-smokers ($8,441 avg). The separation is stark.</div>
+        </div>
+      </div>
+
+      <!-- ── ROW 2: Age vs Charges + BMI vs Charges ── -->
+      <div class="chart-grid-2" style="margin-bottom:16px">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Age vs Charges</span>
+            <span class="cb-badge blue">Scatter</span>
+          </div>
+          <img src="charts/age_vs_charges.png" alt="Age vs charges scatter">
+          <div class="cb-note">Three distinct charge tiers become visible — non-smokers form the lower band while smokers split into mid and upper tiers with age.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">BMI vs Charges</span>
+            <span class="cb-badge blue">Scatter</span>
+          </div>
+          <img src="charts/bmi_vs_charges.png" alt="BMI vs charges scatter">
+          <div class="cb-note">High-BMI smokers form the extreme upper cluster. BMI alone is a weak predictor (r=0.198), but its interaction with smoking is powerful.</div>
+        </div>
+      </div>
+
+      <!-- ── ROW 3: Charges by region + Charges by children ── -->
+      <div class="chart-grid-2" style="margin-bottom:16px">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges by Region</span>
+            <span class="cb-badge blue">Bar chart</span>
+          </div>
+          <img src="charts/charges_by_region.png" alt="Charges by region">
+          <div class="cb-note">Southeast leads at $14,735 avg — 19% above Southwest ($12,347). Regional differences are real but secondary to lifestyle factors.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Charges by Number of Children</span>
+            <span class="cb-badge blue">Bar chart</span>
+          </div>
+          <img src="charts/charges_by_children.png" alt="Charges by children">
+          <div class="cb-note">Charges peak at 2–3 children ($15,355) then drop slightly for 4–5. Families with young dependents carry higher risk profiles.</div>
+        </div>
+      </div>
+
+      <!-- ── ROW 4: Correlation heatmap + Gender pie ── -->
+      <div class="chart-grid-2" style="margin-bottom:28px">
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Correlation Heatmap</span>
+            <span class="cb-badge blue">Heatmap</span>
+          </div>
+          <img src="charts/corr_heatmap.png" alt="Correlation heatmap">
+          <div class="cb-note">The [charges, smoker] cell glows deepest red at r=0.787. All other predictors are significantly weaker by comparison.</div>
+        </div>
+        <div class="chart-box">
+          <div class="cb-header">
+            <span class="cb-title">Gender Split</span>
+            <span class="cb-badge blue">Pie chart</span>
+          </div>
+          <img src="charts/gender_pie.png" alt="Gender distribution pie chart">
+          <div class="cb-note">Nearly equal split — 50.6% male (676) vs 49.4% female (662). Gender has negligible impact on charges (r=0.058).</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Chapter 8: Key Performance Indicators ── -->
+    <section class="story-section" id="sec-kpis">
+      <div class="section-hero">
+        <div class="chapter">Chapter 8 &mdash; Key Performance Indicators</div>
+        <h1>How does the dataset perform across key metrics?</h1>
+        <p>Six headline KPIs distilled from the full dataset of 1,337 policyholders. Each metric captures a different dimension of insurance cost — from the central tendency of charges to the extreme premium gap driven by smoking.</p>
+      </div>
+
+      <!-- ── KPI GRID ROW 1 ── -->
+      <div class="kpi-strip" style="margin-bottom:16px">
+        <div class="kpi-card blue">
+          <div class="kc-label">Average Annual Charge</div>
+          <div class="kc-value">$13,279</div>
+          <div class="kc-sub">mean across all 1,337 records</div>
+        </div>
+        <div class="kpi-card amber">
+          <div class="kc-label">Median Annual Charge</div>
+          <div class="kc-value">$9,382</div>
+          <div class="kc-sub">50th percentile — right-skewed dist.</div>
+        </div>
+        <div class="kpi-card red">
+          <div class="kc-label">Smoker Premium Ratio</div>
+          <div class="kc-value">3.8×</div>
+          <div class="kc-sub">$32,050 smoker vs $8,441 non-smoker</div>
+        </div>
+      </div>
+
+      <!-- ── KPI GRID ROW 2 ── -->
+      <div class="kpi-strip" style="margin-bottom:28px">
+        <div class="kpi-card purple">
+          <div class="kc-label">Highest Single Charge</div>
+          <div class="kc-value">$63,770</div>
+          <div class="kc-sub">max in dataset — smoker, high BMI</div>
+        </div>
+        <div class="kpi-card green">
+          <div class="kc-label">Lowest Single Charge</div>
+          <div class="kc-value">$1,122</div>
+          <div class="kc-sub">min — young, non-smoker, low BMI</div>
+        </div>
+        <div class="kpi-card blue">
+          <div class="kc-label">Charge Std Deviation</div>
+          <div class="kc-value">$12,105</div>
+          <div class="kc-sub">high spread driven by smoking tier</div>
+        </div>
+      </div>
+
+      <!-- ── DETAILED KPI TABLE ── -->
+      <div class="col-desc-title" style="margin-bottom:14px">KPI Breakdown by Subgroup</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>KPI</th>
+              <th>Overall</th>
+              <th>Smokers</th>
+              <th>Non-Smokers</th>
+              <th>Southeast</th>
+              <th>Age 51–64</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Avg Charge</td><td>$13,279</td><td>$32,050</td><td>$8,441</td><td>$14,735</td><td>$21,248</td></tr>
+            <tr><td>Median Charge</td><td>$9,382</td><td>$34,456</td><td>$7,345</td><td>$9,294</td><td>$20,521</td></tr>
+            <tr><td>Max Charge</td><td>$63,770</td><td>$63,770</td><td>$36,911</td><td>$63,770</td><td>$63,770</td></tr>
+            <tr><td>Min Charge</td><td>$1,122</td><td>$12,829</td><td>$1,122</td><td>$1,149</td><td>$5,428</td></tr>
+            <tr><td>Std Deviation</td><td>$12,105</td><td>$11,541</td><td>$5,994</td><td>$13,998</td><td>$12,992</td></tr>
+            <tr><td>Record Count</td><td>1,337</td><td>274 (20.5%)</td><td>1,063 (79.5%)</td><td>364 (27.2%)</td><td>280 (20.9%)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- ── CORRELATION KPIs ── -->
+      <div class="col-desc-title" style="margin-bottom:14px;margin-top:8px">Predictor Strength vs Charges</div>
+      <div style="background:#161b22;border:1px solid #30363d;border-radius:10px;padding:20px 24px;margin-bottom:28px">
+        <div class="corr-row">
+          <span class="corr-label">Smoker</span>
+          <div class="corr-bar-track"><div class="corr-bar-fill" style="width:78.7%;background:#e05c5c"></div></div>
+          <span class="corr-val" style="color:#e05c5c">r = 0.787</span>
+        </div>
+        <div class="corr-row">
+          <span class="corr-label">Age</span>
+          <div class="corr-bar-track"><div class="corr-bar-fill" style="width:29.8%;background:#3b82d4"></div></div>
+          <span class="corr-val" style="color:#3b82d4">r = 0.298</span>
+        </div>
+        <div class="corr-row">
+          <span class="corr-label">BMI</span>
+          <div class="corr-bar-track"><div class="corr-bar-fill" style="width:19.8%;background:#7c5cd8"></div></div>
+          <span class="corr-val" style="color:#7c5cd8">r = 0.198</span>
+        </div>
+        <div class="corr-row">
+          <span class="corr-label">Children</span>
+          <div class="corr-bar-track"><div class="corr-bar-fill" style="width:6.7%;background:#2ecc9b"></div></div>
+          <span class="corr-val" style="color:#2ecc9b">r = 0.067</span>
+        </div>
+        <div class="corr-row">
+          <span class="corr-label">Sex</span>
+          <div class="corr-bar-track"><div class="corr-bar-fill" style="width:5.8%;background:#2ecc9b"></div></div>
+          <span class="corr-val" style="color:#2ecc9b">r = 0.058</span>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── Chapter 9: Key Insights ── -->
+    <section class="story-section" id="sec-findings">
+      <div class="section-hero">
+        <div class="chapter">Chapter 9 &mdash; Key Insights</div>
+        <h1>So what should the business do?</h1>
+        <p>Six evidence-based insights distilled from the full analysis. Each is backed by a specific statistic from the data.</p>
+      </div>
+      <div class="insight-grid">
+        <div class="insight-card red">
+          <div class="ic-title">&#9888; Smoking is the dominant risk factor</div>
+          <div class="ic-stat">3.8× higher cost</div>
+          <div class="ic-body">Smokers pay $32,050 avg vs $8,441 for non-smokers. Smoker status alone explains 62% of charge variance (r=0.787). Prioritise smoking cessation incentives.</div>
+        </div>
+        <div class="insight-card blue">
+          <div class="ic-title">&#8599; Age steadily increases charges</div>
+          <div class="ic-stat">r = 0.298</div>
+          <div class="ic-body">Moderate positive correlation. Older policyholders cost more, but the effect is controllable compared to smoking. Age-banded pricing is justified.</div>
+        </div>
+        <div class="insight-card purple">
+          <div class="ic-title">&#9679; BMI is a compound risk with smoking</div>
+          <div class="ic-stat">r = 0.198</div>
+          <div class="ic-body">BMI alone is a weak predictor, but high-BMI smokers form the extreme upper tier of charges. A combined risk score (BMI × smoker) would be highly predictive.</div>
+        </div>
+        <div class="insight-card green">
+          <div class="ic-title">&#9711; Gender has minimal impact</div>
+          <div class="ic-stat">r = 0.058</div>
+          <div class="ic-body">Only an 11% gap between males and females ($13,975 vs $12,570). Gender-based pricing would not be justified by this data alone.</div>
+        </div>
+        <div class="insight-card blue">
+          <div class="ic-title">&#9632; Southeast region costs more</div>
+          <div class="ic-stat">+19% vs SW</div>
+          <div class="ic-body">$14,735 avg in southeast vs $12,347 in southwest. Regional adjustment in premiums may be warranted, though effect is secondary to lifestyle factors.</div>
+        </div>
+        <div class="insight-card amber" style="border-top-color:#f5a623">
+          <div class="ic-title" style="color:#e6edf3">&#9733; 2–3 children peak costs</div>
+          <div class="ic-stat" style="color:#f5a623">$15,355</div>
+          <div class="ic-body">Policyholders with 2–3 children have the highest average charges. Family plan pricing should account for this non-linear relationship.</div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ════════ RIGHT CONTROLS (20%) ════════ -->
+  <aside class="ctrl-panel">
+    <div class="ctrl-header">Info &amp; Progress</div>
+
+    <!-- ── Student Details ── -->
+    <div class="ctrl-block">
+      <div class="ctrl-block-title">Student Details</div>
+      <div class="dq-row"><span style="color:#57606a">Name</span><span style="color:#e6edf3;font-weight:600">Sophia Fernandes</span></div>
+      <div class="dq-row"><span style="color:#57606a">Reg No</span><span style="color:#3b82d4;font-weight:700">26250202</span></div>
+      <div class="dq-row"><span style="color:#57606a">Branch</span><span style="color:#e6edf3">MCA</span></div>
+      <div class="dq-row"><span style="color:#57606a">Year</span><span style="color:#e6edf3">1st Year</span></div>
+      <div class="dq-row"><span style="color:#57606a">College</span><span style="color:#e6edf3;font-size:11px;text-align:right">St. Aloysius College</span></div>
+      <div class="dq-row"><span style="color:#57606a">Date</span><span style="color:#2ecc9b;font-weight:600">19/12/2026</span></div>
+    </div>
+
+    <!-- ── Project Details ── -->
+    <div class="ctrl-block">
+      <div class="ctrl-block-title">Project Details</div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:10px;color:#57606a;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Title</div>
+        <div style="font-size:12px;color:#e6edf3;font-weight:600;line-height:1.5">Medical insurance: what makes premiums expensive?</div>
+      </div>
+      <div style="margin-bottom:10px">
+        <div style="font-size:10px;color:#57606a;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Description</div>
+        <div style="font-size:11px;color:#8b949e;line-height:1.6">This project explores the factors that influence medical insurance costs, focusing on smoking habits, age, BMI, and other personal characteristics. Using the Medical Cost Personal Dataset from Kaggle, containing 1,338 records and 7 features, the project applies Exploratory Data Analysis &amp; statistical analysing techniques to identify patterns in insurance charges.</div>
+      </div>
+      <div style="margin-bottom:6px">
+        <div style="font-size:10px;color:#57606a;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Data Source</div>
+        <div style="font-size:12px;color:#e6edf3">Kaggle</div>
+      </div>
+      <div>
+        <div style="font-size:10px;color:#57606a;text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px">Dataset Link</div>
+        <a href="https://www.kaggle.com/datasets/mirichoi0218/insurance" target="_blank" style="font-size:11px;color:#3b82d4;word-break:break-all;text-decoration:none;border-bottom:1px solid #3b82d444;">kaggle.com &rarr; insurance</a>
+      </div>
+    </div>
+
+    <!-- Story progress -->
+    <div class="story-steps">
+      <div class="step-label">Story Progress</div>
+      <div class="step active" id="step-overview" onclick="showSection('overview')">
+        <div class="step-num">1</div>
+        <div class="step-info">
+          <div class="st-title">About Data</div>
+          <div class="st-sub">Columns &amp; preview</div>
+        </div>
+      </div>
+      <div class="step" id="step-cleaning" onclick="showSection('cleaning')">
+        <div class="step-num">2</div>
+        <div class="step-info">
+          <div class="st-title">Data Cleaning</div>
+          <div class="st-sub">7 checks · 1 fix</div>
+        </div>
+      </div>
+      <div class="step" id="step-stats" onclick="showSection('stats')">
+        <div class="step-num">3</div>
+        <div class="step-info">
+          <div class="st-title">Distribution</div>
+          <div class="st-sub">Histograms &amp; box plots</div>
+        </div>
+      </div>
+      <div class="step" id="step-smoking" onclick="showSection('smoking')">
+        <div class="step-num">4</div>
+        <div class="step-info">
+          <div class="st-title">Correlation</div>
+          <div class="st-sub">Variable relationships</div>
+        </div>
+      </div>
+      <div class="step" id="step-demographics" onclick="showSection('demographics')">
+        <div class="step-num">5</div>
+        <div class="step-info">
+          <div class="st-title">Demographics</div>
+          <div class="st-sub">Age &amp; gender</div>
+        </div>
+      </div>
+      <div class="step" id="step-geography" onclick="showSection('geography')">
+        <div class="step-num">6</div>
+        <div class="step-info">
+          <div class="st-title">Geography</div>
+          <div class="st-sub">Regional analysis</div>
+        </div>
+      </div>
+      <div class="step" id="step-visuals" onclick="showSection('visuals')">
+        <div class="step-num">7</div>
+        <div class="step-info">
+          <div class="st-title">Visualisations</div>
+          <div class="st-sub">8 key charts</div>
+        </div>
+      </div>
+      <div class="step" id="step-kpis" onclick="showSection('kpis')">
+        <div class="step-num">8</div>
+        <div class="step-info">
+          <div class="st-title">KPIs</div>
+          <div class="st-sub">6 key metrics</div>
+        </div>
+      </div>
+      <div class="step" id="step-findings" onclick="showSection('findings')">
+        <div class="step-num">9</div>
+        <div class="step-info">
+          <div class="st-title">Key Insights</div>
+          <div class="st-sub">Business conclusions</div>
+        </div>
+      </div>
+    </div>
+
+  </aside>
+
+</div><!-- /shell -->
+
+<!-- ══════════════ AI ASSISTANT OVERLAY ══════════════ -->
+<button class="ai-fab" id="aiFab" title="AI Assistant">&#9998;</button>
+
+<div class="ai-panel hidden" id="aiPanel">
+
+  <!-- Header -->
+  <div class="ai-panel-header">
+    <div>
+      <div class="ai-panel-title">&#9733; AI Assistant</div>
+      <div class="ai-panel-sub">Powered by Groq &bull; Ask about the data</div>
+    </div>
+    <button class="ai-panel-close" id="aiClose">&#10005;</button>
+  </div>
+
+  <!-- API Key bar -->
+  <div class="ai-key-bar">
+    <input class="ai-key-input" id="aiKeyInput" type="password" placeholder="Paste your Groq API key (gsk_...)">
+    <button class="ai-key-btn" id="aiKeySave">Save</button>
+    <span class="ai-key-status" id="aiKeyStatus">No key</span>
+  </div>
+
+  <!-- Message thread -->
+  <div class="ai-messages" id="aiMessages">
+    <div class="ai-msg bot">
+      Hi! I know everything about this insurance dataset — 1,337 records, 7 variables, and the full analysis. Save your Groq API key above and ask me anything.
+    </div>
+  </div>
+
+  <!-- Suggested questions -->
+  <div class="ai-suggestions" id="aiSuggestions">
+    <button class="ai-sug">Why are smokers more expensive?</button>
+    <button class="ai-sug">What is the average charge?</button>
+    <button class="ai-sug">Which region pays most?</button>
+    <button class="ai-sug">Does BMI affect charges?</button>
+    <button class="ai-sug">What does r=0.787 mean?</button>
+  </div>
+
+  <!-- Input -->
+  <div class="ai-input-row">
+    <textarea class="ai-input" id="aiInput" placeholder="Ask a question about the data..." rows="1"></textarea>
+    <button class="ai-send" id="aiSend" disabled>&#9658;</button>
+  </div>
+
+</div>
+
+<script>
+var sections = ['overview','cleaning','stats','smoking','demographics','geography','visuals','kpis','findings'];
+var current = 0;
+
+function showSection(id) {
+  sections.forEach(function(s) {
+    var sec = document.getElementById('sec-' + s);
+    if (sec) sec.classList.remove('visible');
+    var navLinks = document.querySelectorAll('.nav-item');
+    navLinks.forEach(function(l) { l.classList.remove('active'); });
+    var step = document.getElementById('step-' + s);
+    if (step) step.classList.remove('active');
+  });
+
+  var target = document.getElementById('sec-' + id);
+  if (target) { target.classList.add('visible'); target.scrollTop = 0; }
+
+  // mark nav active
+  document.querySelectorAll('.nav-item').forEach(function(l) {
+    if (l.getAttribute('onclick') && l.getAttribute('onclick').indexOf("'" + id + "'") !== -1) {
+      l.classList.add('active');
+    }
+  });
+
+  // mark step active + done for previous
+  var idx = sections.indexOf(id);
+  for (var i = 0; i < sections.length; i++) {
+    var s = document.getElementById('step-' + sections[i]);
+    if (!s) continue;
+    s.classList.remove('active','done');
+    if (i < idx)  s.classList.add('done');
+    if (i === idx) s.classList.add('active');
+  }
+
+  // scroll center panel to top
+  document.querySelector('.center-panel').scrollTop = 0;
+  current = idx;
+}
+
+// chip toggle (visual only)
+document.querySelectorAll('.chip').forEach(function(c) {
+  c.addEventListener('click', function() {
+    document.querySelectorAll('.chip').forEach(function(x){ x.classList.remove('active'); });
+    c.classList.add('active');
+  });
+});
+
+// ctrl-btn active state
+document.querySelectorAll('.ctrl-btn').forEach(function(b) {
+  b.addEventListener('click', function() {
+    document.querySelectorAll('.ctrl-btn').forEach(function(x){ x.classList.remove('active'); });
+    b.classList.add('active');
+  });
+});
+// ── AI Assistant ──────────────────────────────────
+var groqKey = '';
+
+var SYSTEM_PROMPT = [
+  'You are a data analysis assistant for a medical insurance dataset project.',
+  'Dataset: Medical Cost Personal Dataset from Kaggle (1,337 records, 7 columns).',
+  'Columns: age (int), sex (male/female), bmi (float), children (int), smoker (yes/no), region (northeast/northwest/southeast/southwest), charges (float, target).',
+  'Key statistics:',
+  '  - Average charge: $13,279 | Median: $9,382 | Std dev: $12,105',
+  '  - Min charge: $1,122 | Max charge: $63,770',
+  '  - Smoker avg: $32,050 | Non-smoker avg: $8,441 | Ratio: 3.8x',
+  '  - Correlation with charges: smoker=0.787, age=0.298, bmi=0.198, children=0.067, sex=0.058',
+  '  - Smokers: 274 (20.5%) | Non-smokers: 1,063 (79.5%)',
+  '  - Age range: 18–64 | BMI range: 15.96–53.13 | Children: 0–5',
+  '  - Region avg charges: southeast=$14,735, northeast=$13,406, northwest=$12,451, southwest=$12,347',
+  '  - 1 duplicate row was removed during data cleaning. No missing values.',
+  'Answer concisely and factually based on this data. If the question is unrelated to this dataset or analysis, politely redirect.'
+].join(' ');
+
+var chatHistory = [];
+
+document.getElementById('aiFab').addEventListener('click', function() {
+  document.getElementById('aiPanel').classList.toggle('hidden');
+});
+document.getElementById('aiClose').addEventListener('click', function() {
+  document.getElementById('aiPanel').classList.add('hidden');
+});
+
+document.getElementById('aiKeySave').addEventListener('click', function() {
+  var val = document.getElementById('aiKeyInput').value.trim();
+  if (!val) return;
+  groqKey = val;
+  document.getElementById('aiKeyStatus').textContent = 'Key saved ✓';
+  document.getElementById('aiKeyStatus').style.color = '#2ecc9b';
+  document.getElementById('aiKeySave').classList.add('saved');
+  document.getElementById('aiKeySave').textContent = 'Saved';
+  document.getElementById('aiSend').disabled = false;
+  document.getElementById('aiInput').focus();
+});
+
+function appendMsg(role, text) {
+  var div = document.createElement('div');
+  div.className = 'ai-msg ' + role;
+  div.textContent = text;
+  var thread = document.getElementById('aiMessages');
+  thread.appendChild(div);
+  thread.scrollTop = thread.scrollHeight;
+  return div;
+}
+
+function sendMessage(text) {
+  if (!groqKey) {
+    appendMsg('error', 'Please save your Groq API key first.');
+    return;
+  }
+  text = text.trim();
+  if (!text) return;
+
+  appendMsg('user', text);
+  chatHistory.push({ role: 'user', content: text });
+
+  var thinking = appendMsg('bot thinking', 'Thinking…');
+  document.getElementById('aiSend').disabled = true;
+  document.getElementById('aiInput').value = '';
+
+  var payload = {
+    model: 'llama3-8b-8192',
+    messages: [{ role: 'system', content: SYSTEM_PROMPT }].concat(chatHistory),
+    max_tokens: 512,
+    temperature: 0.4
+  };
+
+  fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': 'Bearer ' + groqKey
+    },
+    body: JSON.stringify(payload)
+  })
+  .then(function(r) { return r.json(); })
+  .then(function(data) {
+    thinking.remove();
+    if (data.error) {
+      appendMsg('error', 'Error: ' + (data.error.message || JSON.stringify(data.error)));
+      chatHistory.pop();
+    } else {
+      var reply = data.choices[0].message.content;
+      appendMsg('bot', reply);
+      chatHistory.push({ role: 'assistant', content: reply });
+    }
+  })
+  .catch(function(err) {
+    thinking.remove();
+    appendMsg('error', 'Network error — check your API key and internet connection.');
+    chatHistory.pop();
+  })
+  .finally(function() {
+    document.getElementById('aiSend').disabled = false;
+  });
+}
+
+document.getElementById('aiSend').addEventListener('click', function() {
+  sendMessage(document.getElementById('aiInput').value);
+});
+
+document.getElementById('aiInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    if (!this.disabled) sendMessage(this.value);
+  }
+});
+
+document.querySelectorAll('.ai-sug').forEach(function(btn) {
+  btn.addEventListener('click', function() {
+    if (!groqKey) {
+      appendMsg('error', 'Please save your Groq API key first.');
+      document.getElementById('aiKeyInput').focus();
+      return;
+    }
+    sendMessage(btn.textContent);
+  });
+});
+// ── end AI Assistant ──────────────────────────────
+</script>
+
+</body>
+</html>
